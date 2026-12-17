@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseNetworkState, parseTrace, traceFromJson, traceToJson } from "../src/index";
+import { networkStateToJson, parseNetworkState, parseTrace, traceFromJson, traceToJson } from "../src/index";
 import traceJson from "../src/fixtures/ping-via-router/trace.json";
+import initialJson from "../src/fixtures/ping-via-router/initial-state.json";
 
 const minimal = [
   { seq: 0, t_us: 0, device: "pc1", dir: "internal", kind: "action", reason: { code: "PING_START", params: {} } },
@@ -16,6 +17,13 @@ describe("trace JSON", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(JSON.parse(traceToJson(parsed.value))).toEqual(traceJson);
+  });
+
+  it("round-trip состояния: initial-state.json → NetworkState → JSON без изменений", () => {
+    const parsed = parseNetworkState(initialJson);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(JSON.parse(networkStateToJson(parsed.value))).toEqual(initialJson);
   });
 
   it("байты и поля переводятся в camelCase и Uint8Array", () => {

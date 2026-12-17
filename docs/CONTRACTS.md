@@ -1,7 +1,7 @@
 # Контракты между потоками
 
 Владелец — поток A (см. `docs/SPLIT.md`, раздел 4). Поток B использует только то, что описано здесь.
-Статус: **v0**. Реализовано: типы, сериализация трассы, `simulationFromTrace`, фикстура (A0.2); кодеки и `decodeFrame` (A0.3). Ещё нет: `simulate` (A0.4–A0.6) — сигнатура ниже окончательная для этапа 0.
+Статус: **v0**, этап 0 ядра реализован полностью: типы, сериализация трассы, `simulationFromTrace`, фикстура (A0.2); кодеки и `decodeFrame` (A0.3); `simulate` (A0.4–A0.6).
 
 ## 1. netsim v0 (этап 0)
 
@@ -35,7 +35,7 @@ interface TraceEvent {
   dir: "in" | "out" | "drop" | "internal";
   kind: "frame" | "decision" | "action"; // кадр | решение без кадра | действие сценария
   bytes?: Uint8Array;          // кадр целиком, для kind = "frame": Ethernet II без FCS и без дополнения до 60 байт
-  txId?: number;               // одна передача по линку: общий у пары out → in (для анимации)
+  txId?: number;               // одна передача по линку: общий у пары out → in или out → drop (для анимации)
   reason: Reason;
   tableChanges?: TableChange[];
 }
@@ -85,10 +85,23 @@ function traceToJson(events: readonly TraceEvent[]): string;
 function traceFromJson(json: string): Result<TraceEvent[]>;
 function parseTrace(data: unknown): Result<TraceEvent[]>;          // уже распарсенный JSON
 function parseNetworkState(data: unknown): Result<NetworkState>;   // {"devices": {...}}
+function networkStateToJson(state: NetworkState): string;          // обратно, формат initial-state.json
 
 /** Simulation из готовой трассы: фикстура, золотая трасса. stateAt — накопление tableChanges. */
 function simulationFromTrace(topology: Topology, initial: NetworkState, events: readonly TraceEvent[]): Simulation;
 ```
+
+### Что делает `simulate` на этапе 0
+
+- **Устройства:** `host`/`server`/`cloud` — конечный узел; `switch_l2` (и пока `switch_l3`) — коммутатор L2 с обучением, один VLAN 1; `router` — маршрутизатор. Конфигурация хоста — `{ip, gw?}`, маршрутизатора — `{cli: [...]}` с командами `interface`, `ip address`, `no ip address`, `shutdown`, `no shutdown`, `description`, `ip route`, `hostname`, `exit`, `end`. Интерфейсы маршрутизатора выключены, пока нет `no shutdown` (как в IOS). Действие сценария — только `ping` (`count` 1–20).
+- **Ошибки входных данных** (неверный адрес, шлюз вне сети, неизвестная команда, ping на собственный адрес и т. п.) — `ok: false` со списком причин по-русски, трассы нет.
+- **`maxEvents`** (по умолчанию 5000): если трасса длиннее, это `ok: false` («превышен лимит событий»), а не обрезанная трасса. Так ловятся петли без STP.
+- **Детерминизм:** одинаковые входные данные дают побайтно одинаковую трассу; `seed` зарезервирован, на этапе 0 случайности нет.
+- **Время** (`TIMING`, мкс): передача по линку 100, обработка на устройстве 10, повтор ARP раз в 1 000 000 (3 попытки), интервал ping 1 000 000, ожидание ответа 2 000 000. Время в трассе не убывает.
+- **Кадры:** ARP совпадают побайтно с захваченными у ядра Linux (тест). Эхо-запрос: 32 байта данных `00..1f`, TTL 64, без DF; IP identification — счётчик устройства с 1; ICMP id — номер запуска ping на устройстве.
+- **Передачи:** у каждого `out` с `txId` ровно одно парное событие на другом конце линка через 100 мкс: `in` (принят) или `drop` (отброшен при приёме: не мой MAC, TTL истёк, нет маршрута, коммутатор отфильтровал). Кадр, не ушедший в линк (интерфейс выключен, линка нет), — одно событие `drop` с `LINK_DOWN` **без** `txId`.
+- **Решения** (`kind: "decision"`, `dir: "internal"`): выбор маршрута у хоста (`ROUTE_LOCAL_SUBNET`/`ROUTE_VIA_GATEWAY`/`RT_NO_ROUTE`), `ARP_CACHE_MISS`, `ARP_NO_REPLY`, `PING_TIMEOUT`. Действия (`kind: "action"`): `PING_START`, `PING_DONE`.
+- **RTT** в `ICMP_ECHO_REPLY_RECEIVED` считается от момента, когда ping поставил запрос в очередь, — первый ответ включает ожидание ARP (как в Linux).
 
 MAC в трассе и таблицах — канонический вид `00:50:79:66:68:01` (не `0050.7966.6801`, как в примере 6.3 ТЗ). `table_changes` применяются по ключу: MAC — (vlan, mac), ARP — ip, маршрут — (prefix, source).
 
@@ -109,9 +122,9 @@ MAC в трассе и таблицах — канонический вид `00:
 import { fixtures } from "@cryven/netsim";
 const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simulation }>
 ```
-Данные — `packages/netsim/src/fixtures/ping-via-router/`: `topology.json`, `scenario.json`, `initial-state.json`, `trace.json` (формат 6.3). Сеть: PC1 — SW1 — R1 — PC2, один ping из 10.0.1.0/24 в 10.0.2.0/24: ARP к шлюзу, эхо-запрос, ARP маршрутизатора к PC2, пересылка с TTL−1, ответ; 29 событий. Байты настоящие (контрольные суммы верны, проверено тестом). Задержки условные: линк 100 мкс, обработка 10 мкс.
+Данные — `packages/netsim/src/fixtures/ping-via-router/`: `topology.json`, `scenario.json`, `initial-state.json`, `trace.json` (формат 6.3). Сеть: PC1 — SW1 — R1 — PC2, один ping из 10.0.1.0/24 в 10.0.2.0/24: ARP к шлюзу, эхо-запрос, ARP маршрутизатора к PC2, пересылка с TTL−1, ответ; 30 событий.
 
-После A0.6 `trace.json` заменяется золотой трассой настоящей симуляции **без изменения формата**; значения (время, порядок мелких событий) могут измениться — не завязывайся на конкретные seq.
+С A0.6 `trace.json` и `initial-state.json` — **золотая трасса**: их выдаёт `simulate(topology, scenario)` (тест `packages/netsim/test/golden.test.ts` сверяет побайтно). Фикстура и `simulate` на её входных данных дают одно и то же. При изменении поведения ядра золотая трасса обновляется в том же PR — не завязывайся на конкретные seq и время.
 
 ## 2. REST API (этап 1+)
 
@@ -130,4 +143,5 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 |---|---|---|
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
+| v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |
 | v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

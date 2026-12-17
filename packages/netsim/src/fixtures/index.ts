@@ -1,5 +1,5 @@
-// Фикстуры для потока B: готовые данные в формате контракта, пока ядро не готово.
-// После A0.6 trace.json заменяется золотой трассой настоящей симуляции — формат тот же.
+// Фикстуры: готовые данные в формате контракта. trace.json и initial-state.json —
+// золотая трасса simulate() на topology.json + scenario.json (сверяет test/golden.test.ts).
 
 import type { Result, Scenario, Simulation, Topology } from "../types";
 import { parseNetworkState, parseTrace } from "../trace-json";

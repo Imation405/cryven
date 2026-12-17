@@ -57,6 +57,19 @@ export function traceToJson(events: readonly TraceEvent[]): string {
   return JSON.stringify(events.map(eventToJson), null, 2) + "\n";
 }
 
+/** Состояние таблиц в JSON (формат initial-state.json фикстур); обратная операция — parseNetworkState. */
+export function networkStateToJson(state: NetworkState): string {
+  const devices: Record<string, Record<string, unknown>> = {};
+  for (const [id, d] of Object.entries(state.devices)) {
+    const out: Record<string, unknown> = {};
+    if (d.mac) out.mac = d.mac.map((row) => ({ ...row }));
+    if (d.arp) out.arp = d.arp.map((row) => ({ ...row }));
+    if (d.routes) out.routes = d.routes.map((row) => rowToJson({ table: "route", op: "add", row }));
+    devices[id] = out;
+  }
+  return JSON.stringify({ devices }, null, 2) + "\n";
+}
+
 // ---------- из JSON ----------
 
 type Obj = Record<string, unknown>;

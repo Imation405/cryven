@@ -1,5 +1,5 @@
 // Целостность фикстуры ping-via-router. Проверки байтов здесь намеренно
-// независимы от кодеков netsim (их ещё нет): контрольные суммы считаются вручную.
+// независимы от кодеков и движка netsim: контрольные суммы считаются вручную.
 
 import { describe, expect, it } from "vitest";
 import { NETSIM_I18N_RU, REASON_CODES, fixtures, type TraceEvent } from "../src/index";
