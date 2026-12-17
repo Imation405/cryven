@@ -1,0 +1,25 @@
+{
+  "id": "basics-arp",
+  "title_key": "cards.basics-arp.title",
+  "track": "basics",
+  "cards": [
+    {
+      "id": "arp-purpose",
+      "front_key": "cards.arp-purpose.front",
+      "back_key": "cards.arp-purpose.back",
+      "lesson": "arp-basics"
+    },
+    {
+      "id": "arp-request-broadcast",
+      "front_key": "cards.arp-request-broadcast.front",
+      "back_key": "cards.arp-request-broadcast.back",
+      "lesson": "arp-basics"
+    },
+    {
+      "id": "default-gateway-role",
+      "front_key": "cards.default-gateway-role.front",
+      "back_key": "cards.default-gateway-role.back",
+      "lesson": "arp-basics"
+    }
+  ]
+}

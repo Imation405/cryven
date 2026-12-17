@@ -1,0 +1,5 @@
+{
+  "scn.ping-via-router.title": "Ping через маршрутизатор",
+  "scn.ping-via-router.description": "PC1 пингует PC2 в соседней сети: ARP к шлюзу, пересылка через R1 с уменьшением TTL, ARP маршрутизатора к PC2 и ответ.",
+  "scn.ping-via-router.why-arp": "PC1 знает IP-адрес шлюза, но не его MAC-адрес, а без MAC кадр Ethernet не отправить. Поэтому пакет ждёт, пока ARP найдёт адрес."
+}

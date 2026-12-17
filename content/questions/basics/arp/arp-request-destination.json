@@ -1,0 +1,31 @@
+{
+  "id": "arp-request-destination",
+  "track": "basics",
+  "type": "single",
+  "objective": "basics:2.1",
+  "difficulty": 1,
+  "text_key": "q.arp-request-destination.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.arp-request-destination.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.arp-request-destination.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.arp-request-destination.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.arp-request-destination.d"
+    }
+  ],
+  "answer": {
+    "option": "a"
+  },
+  "explanation_key": "q.arp-request-destination.explanation",
+  "source": "RFC 826; кадры ядра Linux (packages/netsim/test/vectors)"
+}

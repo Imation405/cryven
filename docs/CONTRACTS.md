@@ -133,9 +133,52 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 - Ошибки: `{"error": {"code": "...", "message": "..."}}`, коды HTTP — по смыслу.
 - Аутентификация: `Authorization: Bearer <access>`, короткий access + refresh (`/auth/refresh`).
 
-## 3. Контент (этап 1+)
+## 3. Контент — формат v1
 
-`packages/content-schema` — типы и функции валидации форматов 6.4 (лаба), 6.5 (урок), вопросов и карточек. Появится до начала работ B над экранами уроков.
+Пакет: `packages/content-schema`, импорт `@cryven/content-schema`. Внешних зависимостей нет, внутри репозитория пакет зависит только от `@cryven/netsim` (проверка сценариев и разбор кадров). Полные типы — `src/types.ts`; пример данных — `content/` (трек `basics`, урок `arp-basics`, где есть все типы блоков и вопросов). Так же контент будет отдавать API (A1.4).
+
+**Отличие от примера 6.5 в `TZ.md`:** ссылки между сущностями идут по строковым id (`"scenario": "ping-via-router"`, `"questions": ["arp-cache-entries"]`), а не по числовым id из БД (`scenario_id: 3`). Причина: контент живёт в git, а числовые id появляются только при импорте и меняются между базами.
+
+```ts
+interface Lesson { id; title_key; est_minutes; is_free?; status?; objectives: string[] /* "basics:2.1" */; blocks: Block[] }
+
+type Block =
+  | { type: "text"; md_key }                                   // Markdown
+  | { type: "callout"; kind: "simple" | "exam" | "mistake"; md_key } // «Простыми словами» | «Для экзамена» | «Частая ошибка»
+  | { type: "sim"; scenario; mode: "watch" | "guided"; autoplay?: boolean; show?: ("topology"|"ladder"|"inspector"|"tables"|"log")[] }
+  | { type: "packet"; scenario; event_seq: number; highlight?: string[] }  // пути полей FieldInfo.path
+  | { type: "ladder"; scenario; from_seq?: number; to_seq?: number }
+  | { type: "quiz"; questions: string[] }                     // 1–5 id
+  | { type: "trainer"; skill: TrainerSkill; difficulty: 1..5; count: 1..10 } // навыки T1
+  | { type: "cards"; cards: string[] }
+  | { type: "image"; src: "media/….svg"; alt_key; caption_key? };
+
+type Question = (Single | Multi | Match | Order | Input) & {
+  id; track; objective /* "basics:2.1" */; difficulty: 1..5; text_key; explanation_key; source; image?; status?
+};
+// single: options: Choice[], answer: { option }        multi: options, answer: { options: string[] }
+// match:  left, right: Choice[], answer: { pairs: [l, r][] }   order: items, answer: { order: string[] }
+// input:  answer: { kind: "text"|"number"|"ipv4"|"ipv4_cidr"|"mac"; accept: string[] }, placeholder_key?
+interface Choice { id: string /* "a" */; text_key }
+
+interface Track { id; title_key; description_key; vendor; is_free; status; objectives: { code /* "2.5.a" */; title_key; weight_pct? }[];
+                  modules: { id; title_key; is_free; lessons: string[] }[] }
+interface Deck  { id; title_key; track?; cards: { id; front_key; back_key; lesson? }[] }
+interface Term  { id; term_key; definition_key; en_term; tags: string[]; lessons?: string[] }
+interface ScenarioMeta { id; title_key; description_key?; protocols: ("ethernet"|"arp"|"ipv4"|"icmp")[]; kind: "watch"|"guided"; is_free; status? }
+// сценарий = meta + Topology + Scenario (форматы netsim, раздел 1) + золотая трасса
+
+/** Проверка ответа — использовать её, а не писать свою (SPLIT.md, раздел 4, п. 4). */
+function checkAnswer(q: Question, answer: unknown): boolean;
+// single: "a" · multi: ["a","b"] (порядок не важен) · match: [["1","a"], …] · order: ["b","c","d","a"] · input: строка
+function normalizeInput(kind: InputKind, raw: string): string | null;
+// mac: регистр и разделитель любые (02-00-…, 0200.0000.1001); ipv4_cidr: /24 или маска; number: «12,5» = 12.5; text: без учёта регистра и лишних пробелов
+```
+
+- **Тексты** — только ключи. Ключ ведёт в `GET /i18n/{locale}` (в репозитории — `content/i18n/<locale>/`). Тексты блоков — Markdown.
+- **Ссылки в Markdown**: `[ARP](term:arp)` — термин глоссария (по нажатию показать определение), `[текст](lesson:arp-basics)` — переход к уроку. Остальные ссылки — обычные URL.
+- **Версия формата.** Новые типы блоков (`cli`, `diagram`) и вопросов (`cli`, `sim`) появятся в v2. Приложение должно пропускать неизвестный тип блока, а не падать.
+- `checkContent(files, media)` — проверка всего `content/`; нужна потоку A и админке, приложению не нужна.
 
 ## Журнал изменений
 
@@ -143,5 +186,6 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 |---|---|---|
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
+| v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
 | v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |
 | v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

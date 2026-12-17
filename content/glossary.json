@@ -1,0 +1,51 @@
+{
+  "terms": [
+    {
+      "id": "arp",
+      "term_key": "term.arp",
+      "definition_key": "term.arp.def",
+      "en_term": "Address Resolution Protocol",
+      "tags": [
+        "l2",
+        "ipv4"
+      ],
+      "lessons": [
+        "arp-basics"
+      ]
+    },
+    {
+      "id": "mac-address",
+      "term_key": "term.mac-address",
+      "definition_key": "term.mac-address.def",
+      "en_term": "MAC address",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "arp-basics"
+      ]
+    },
+    {
+      "id": "broadcast",
+      "term_key": "term.broadcast",
+      "definition_key": "term.broadcast.def",
+      "en_term": "Broadcast",
+      "tags": [
+        "l2"
+      ]
+    },
+    {
+      "id": "default-gateway",
+      "term_key": "term.default-gateway",
+      "definition_key": "term.default-gateway.def",
+      "en_term": "Default gateway",
+      "tags": [
+        "ipv4",
+        "routing"
+      ],
+      "lessons": [
+        "arp-basics"
+      ]
+    }
+  ]
+}

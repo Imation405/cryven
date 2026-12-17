@@ -1,0 +1,12 @@
+{
+  "track.basics.title": "Основы сетей",
+  "track.basics.description": "Как компьютеры находят друг друга и обмениваются пакетами: Ethernet, IP-адреса, ARP, маршрутизация и ping — на живых симуляциях.",
+  "track.basics.obj.1": "Локальная сеть: Ethernet и коммутация",
+  "track.basics.obj.1.1": "MAC-адреса и кадр Ethernet",
+  "track.basics.obj.1.2": "Как коммутатор изучает MAC-адреса",
+  "track.basics.obj.2": "IP-адресация и маршрутизация",
+  "track.basics.obj.2.1": "ARP: от IP-адреса к MAC-адресу",
+  "track.basics.obj.2.2": "Шлюз по умолчанию и маршрутизатор",
+  "track.basics.obj.2.3": "ICMP и ping",
+  "track.basics.mod.ip-and-arp": "IP и ARP"
+}
