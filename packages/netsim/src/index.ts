@@ -5,9 +5,10 @@ export { REASON_CODES, isReasonCode, type ReasonCode } from "./reasons";
 export { traceToJson, traceFromJson, parseTrace, parseNetworkState } from "./trace-json";
 export { simulationFromTrace } from "./state";
 export { bytesToHex, hexToBytes } from "./hex";
+export * from "./codecs/index";
 export * as fixtures from "./fixtures/index";
 export type { Fixture } from "./fixtures/index";
 import ru from "./i18n/ru.json";
 
-/** Тексты причин (`reason.<CODE>`) и полей (`field.<path>`, с A0.3) на русском. */
+/** Тексты причин (`reason.<CODE>`) и описания полей пакетов (`field.<path>`) на русском. */
 export const NETSIM_I18N_RU: Readonly<Record<string, string>> = ru;

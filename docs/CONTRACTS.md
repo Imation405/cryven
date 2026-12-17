@@ -1,7 +1,7 @@
 # Контракты между потоками
 
 Владелец — поток A (см. `docs/SPLIT.md`, раздел 4). Поток B использует только то, что описано здесь.
-Статус: **v0**. Реализовано (A0.2): типы, сериализация трассы, `simulationFromTrace`, фикстура. Ещё нет: `simulate` (A0.4–A0.6), `decodeFrame` (A0.3) — их сигнатуры ниже уже окончательные для этапа 0.
+Статус: **v0**. Реализовано: типы, сериализация трассы, `simulationFromTrace`, фикстура (A0.2); кодеки и `decodeFrame` (A0.3). Ещё нет: `simulate` (A0.4–A0.6) — сигнатура ниже окончательная для этапа 0.
 
 ## 1. netsim v0 (этап 0)
 
@@ -63,11 +63,13 @@ function decodeFrame(bytes: Uint8Array): Result<DecodedFrame>;
 
 interface DecodedFrame { layers: Layer[] }
 interface Layer {
-  protocol: "ethernet" | "arp" | "ipv4" | "icmp";
+  protocol: "ethernet" | "arp" | "ipv4" | "icmp" | "data" | "padding";
   offset: number;              // байт от начала кадра
-  length: number;              // длина заголовка, байт
+  length: number;              // байт: заголовок; у data/padding — все их байты
   fields: FieldInfo[];         // в порядке следования
-  checksumOk?: boolean;
+  checksumOk?: boolean;        // нет — суммы нет или проверить нельзя (неполное сообщение)
+  error?: string;              // почему дальше не разобрано (обрезано, фрагмент, неподдерживаемое)
+  embedded?: boolean;          // копия исходного пакета внутри ICMP-ошибки
 }
 interface FieldInfo {
   path: string;                // "ipv4.ttl", "ipv4.flags.df"
@@ -91,6 +93,10 @@ function simulationFromTrace(topology: Topology, initial: NetworkState, events: 
 MAC в трассе и таблицах — канонический вид `00:50:79:66:68:01` (не `0050.7966.6801`, как в примере 6.3 ТЗ). `table_changes` применяются по ключу: MAC — (vlan, mac), ARP — ip, маршрут — (prefix, source).
 
 Абсолютная позиция поля в hex-панели: `layer.offset * 8 + field.offsetBits`.
+
+Гарантии `decodeFrame`: `ok: false` только если кадр короче 14 байт (нет даже Ethernet); всё, что дальше не разобрать, становится слоем `data` с `error`. Слои идут подряд без пропусков и вместе покрывают весь кадр. Дополнение Ethernet до 60 байт — слой `padding`. ICMP-ошибки (Time Exceeded, Destination Unreachable) разбираются вглубь: исходный IPv4 + ICMP внутри помечены `embedded: true`. `display` — технические подписи на английском, как в Wireshark (`"0x0800 (IPv4)"`, `"Don't fragment: set"`); русское объяснение поля — `NETSIM_I18N_RU[field.descKey]`.
+
+Кодеки отдельных протоколов (для ядра и тестов; приложению обычно хватает `decodeFrame`): `encodeEthernet/decodeEthernet`, `encodeArp/decodeArp`, `encodeIpv4/decodeIpv4`, `encodeIcmp/decodeIcmp`. `encode(fields, payload)` возвращает `Uint8Array | null` (null — недопустимые поля); если не задать `checksum`, `ihl`, `totalLength`, они вычисляются.
 
 ### Тексты
 
@@ -123,4 +129,5 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 | Версия | Дата | Что |
 |---|---|---|
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
+| v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

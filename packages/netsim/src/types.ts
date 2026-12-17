@@ -142,3 +142,32 @@ export interface Simulation {
   /** Состояние таблиц после события seq; seq = -1 — начальное состояние. */
   stateAt(seq: number): NetworkState;
 }
+
+// ---------- Разбор пакетов (инспектор) ----------
+
+export interface FieldInfo {
+  path: string; // "ipv4.ttl", "ipv4.flags.df"
+  offsetBits: number; // от начала заголовка этого слоя
+  lengthBits: number;
+  value: string | number | boolean;
+  display: string; // "64", "0x0800 (IPv4)"
+  descKey: string; // ключ i18n «зачем это поле»: field.<path>
+}
+
+export type LayerProtocol = "ethernet" | "arp" | "ipv4" | "icmp" | "data" | "padding";
+
+export interface Layer {
+  protocol: LayerProtocol;
+  offset: number; // байт от начала кадра
+  length: number; // байт, занимаемых слоем (для data/padding — все байты)
+  fields: FieldInfo[];
+  checksumOk?: boolean;
+  /** Почему слой не разобран дальше (обрезан, неподдерживаемый формат) — для data. */
+  error?: string;
+  /** Слой внутри ICMP-ошибки (копия исходного пакета). */
+  embedded?: boolean;
+}
+
+export interface DecodedFrame {
+  layers: Layer[];
+}
