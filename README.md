@@ -4,6 +4,8 @@
 
 - ТЗ и схема БД — [docs/TZ.md](docs/TZ.md)
 - Правила для участников и ИИ-агентов — [AGENTS.md](AGENTS.md)
+- Разделение работы на потоки A и B — [docs/SPLIT.md](docs/SPLIT.md)
+- ТЗ потоков — [A: ядро и сервер](docs/TZ-A-core-server.md), [B: приложение](docs/TZ-B-app.md); контракты — [docs/CONTRACTS.md](docs/CONTRACTS.md)
 - Свободные задачи — [docs/TASKS.md](docs/TASKS.md)
 
-Статус: проектирование, прототип ядра симуляции.
+Статус: проектирование; начинается этап 0 (прототип).
