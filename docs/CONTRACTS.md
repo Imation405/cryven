@@ -1,7 +1,7 @@
 # Контракты между потоками
 
 Владелец — поток A (см. `docs/SPLIT.md`, раздел 4). Поток B использует только то, что описано здесь.
-Статус: **v0 — черновик**, станет действующим после PR с реализацией типов и фикстурой.
+Статус: **v0**. Реализовано (A0.2): типы, сериализация трассы, `simulationFromTrace`, фикстура. Ещё нет: `simulate` (A0.4–A0.6), `decodeFrame` (A0.3) — их сигнатуры ниже уже окончательные для этапа 0.
 
 ## 1. netsim v0 (этап 0)
 
@@ -33,8 +33,8 @@ interface TraceEvent {
   device: string;              // id устройства из топологии
   iface?: string;              // id интерфейса; нет у internal
   dir: "in" | "out" | "drop" | "internal";
-  kind: "frame" | "table" | "timer";
-  bytes?: Uint8Array;          // кадр целиком, для kind = "frame"
+  kind: "frame" | "decision" | "action"; // кадр | решение без кадра | действие сценария
+  bytes?: Uint8Array;          // кадр целиком, для kind = "frame": Ethernet II без FCS и без дополнения до 60 байт
   txId?: number;               // одна передача по линку: общий у пары out → in (для анимации)
   reason: Reason;
   tableChanges?: TableChange[];
@@ -78,21 +78,34 @@ interface FieldInfo {
   descKey: string;             // ключ i18n «зачем это поле»
 }
 
-/** Сериализация трассы: JSON по формату 6.3 ТЗ (snake_case, байты — hex). */
+/** Сериализация трассы: JSON по формату 6.3 ТЗ (snake_case: t_us, tx_id, table_changes, next_hop; байты — hex). */
 function traceToJson(events: readonly TraceEvent[]): string;
 function traceFromJson(json: string): Result<TraceEvent[]>;
+function parseTrace(data: unknown): Result<TraceEvent[]>;          // уже распарсенный JSON
+function parseNetworkState(data: unknown): Result<NetworkState>;   // {"devices": {...}}
+
+/** Simulation из готовой трассы: фикстура, золотая трасса. stateAt — накопление tableChanges. */
+function simulationFromTrace(topology: Topology, initial: NetworkState, events: readonly TraceEvent[]): Simulation;
 ```
+
+MAC в трассе и таблицах — канонический вид `00:50:79:66:68:01` (не `0050.7966.6801`, как в примере 6.3 ТЗ). `table_changes` применяются по ключу: MAC — (vlan, mac), ARP — ip, маршрут — (prefix, source).
 
 Абсолютная позиция поля в hex-панели: `layer.offset * 8 + field.offsetBits`.
 
 ### Тексты
 
-- `packages/netsim/i18n/ru.json` — ключи `reason.<CODE>` (шаблон с параметрами `{vlan}`, `{out}`) и `field.<path>` (описание поля). Тексты интерфейса приложения — у B, в `apps/mobile`.
-- Список кодов причин этапа 0 — экспорт `REASON_CODES` из пакета.
+- `NETSIM_I18N_RU` (файл `packages/netsim/src/i18n/ru.json`) — ключи `reason.<CODE>` (шаблон, параметры по имени: `{ip}`, `{vlan}`; массив — перечислить через запятую) и `field.<path>` (описание поля, появятся с A0.3). Тексты интерфейса приложения — у B, в `apps/mobile`.
+- Список кодов причин этапа 0 — `REASON_CODES`; тест гарантирует, что у каждого кода есть текст и все его параметры передаются.
 
 ### Фикстура
 
-`packages/netsim/fixtures/ping-via-router/` — `topology.json`, `scenario.json`, `trace.json` (формат 6.3). Сначала собирается вручную, потом заменяется золотой трассой из настоящей симуляции **без изменения формата**.
+```ts
+import { fixtures } from "@cryven/netsim";
+const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simulation }>
+```
+Данные — `packages/netsim/src/fixtures/ping-via-router/`: `topology.json`, `scenario.json`, `initial-state.json`, `trace.json` (формат 6.3). Сеть: PC1 — SW1 — R1 — PC2, один ping из 10.0.1.0/24 в 10.0.2.0/24: ARP к шлюзу, эхо-запрос, ARP маршрутизатора к PC2, пересылка с TTL−1, ответ; 29 событий. Байты настоящие (контрольные суммы верны, проверено тестом). Задержки условные: линк 100 мкс, обработка 10 мкс.
+
+После A0.6 `trace.json` заменяется золотой трассой настоящей симуляции **без изменения формата**; значения (время, порядок мелких событий) могут измениться — не завязывайся на конкретные seq.
 
 ## 2. REST API (этап 1+)
 
@@ -110,3 +123,4 @@ function traceFromJson(json: string): Result<TraceEvent[]>;
 | Версия | Дата | Что |
 |---|---|---|
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
+| v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

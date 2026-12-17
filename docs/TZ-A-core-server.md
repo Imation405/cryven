@@ -25,8 +25,8 @@ B не должен простаивать. Поэтому **контракт и
 
 | № | Задача | Готово, когда |
 |---|---|---|
-| A0.1 | Каркас: npm workspaces, `tsconfig.base.json` (`strict`), vitest, скрипты `test` и `typecheck` в корне; пустые пакеты `@cryven/netsim`, `@cryven/trainers` | `npm test` и `npm run typecheck` проходят в чистом клоне |
-| A0.2 | Типы контракта v0 в `packages/netsim` + фикстура `fixtures/ping-via-router` (вручную, байты корректны) + `traceFromJson` | B импортирует типы и читает фикстуру; тест: фикстура проходит `traceFromJson` |
+| A0.1 ✅ | Каркас: npm workspaces, `tsconfig.base.json` (`strict`), vitest, скрипты `test` и `typecheck` в корне; пустые пакеты `@cryven/netsim`, `@cryven/trainers` | `npm test` и `npm run typecheck` проходят в чистом клоне |
+| A0.2 ✅ | Типы контракта v0 в `packages/netsim` + фикстура `fixtures.pingViaRouter()` (байты корректны) + `traceFromJson`, `simulationFromTrace` | B импортирует типы и читает фикстуру; тест: фикстура проходит `traceFromJson` |
 | A0.3 | Кодеки Ethernet II, ARP, IPv4, ICMP + `decodeFrame` (задача T3 из `TASKS.md`) | ≥ 10 векторов на протокол, round-trip, битые пакеты → `ok: false` без исключений |
 | A0.4 | Модель сети и планировщик событий; хост, коммутатор L2, маршрутизатор; таблицы MAC/ARP/маршрутов; ping (echo request/reply) | `simulate()` по сценарию 6.2 даёт трассу; детерминированность (два прогона = одинаковые байты) |
 | A0.5 | Коды причин этапа 0 + шаблоны `i18n/ru.json`; `stateAt(seq)` | у каждого события есть причина с текстом; `stateAt` совпадает с накоплением `tableChanges` |
