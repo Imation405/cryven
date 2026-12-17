@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
+import { NETSIM_I18N_RU } from "@cryven/netsim";
 import { addressesFromScenario } from "./model/addresses";
+import { loadScenario, SCENARIOS } from "./model/scenarios";
 import { formatReason } from "./model/reason";
 import { lastFrameSeq, transmissionsOf, type Transmission } from "./model/transmissions";
 import { Controls } from "./components/Controls";
@@ -10,15 +11,11 @@ import { Inspector, type FieldRef } from "./components/Inspector";
 import { Tables } from "./components/Tables";
 import { EventLog } from "./components/EventLog";
 
-// Пока ядро не считает сценарии само (A0.4–A0.6) — показываем фикстуру.
-// Потом здесь будет simulate(topology, scenario) с тем же результатом по форме.
-const SCENARIOS = [{ id: "ping-via-router", title: "Ping через маршрутизатор (фикстура)", load: fixtures.pingViaRouter }];
-
 const DIR_TEXT: Record<string, string> = { in: "принимает кадр", out: "отправляет кадр", drop: "отбрасывает кадр", internal: "решает" };
 
 export function App() {
-  const [scenarioId] = useState(SCENARIOS[0]!.id);
-  const loaded = useMemo(() => SCENARIOS.find((s) => s.id === scenarioId)!.load(), [scenarioId]);
+  const [scenarioId, setScenarioId] = useState(SCENARIOS[0]!.id);
+  const loaded = useMemo(() => loadScenario(SCENARIOS.find((s) => s.id === scenarioId)!), [scenarioId]);
   const [cursor, setCursorRaw] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -67,7 +64,20 @@ export function App() {
     [data],
   );
 
-  if (!data) return <div className="fatal">Не удалось загрузить сценарий: {!loaded.ok && loaded.error}</div>;
+  const chooseScenario = (id: string) => {
+    setPlaying(false);
+    setCursorRaw(-1);
+    setPickedTx(undefined);
+    setField(undefined);
+    setScenarioId(id);
+  };
+  const picker = (
+    <select className="scenario" value={scenarioId} onChange={(e) => chooseScenario(e.target.value)} aria-label="Сценарий">
+      {SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+    </select>
+  );
+
+  if (!data) return <div className="fatal">{picker} Не удалось построить сценарий: {!loaded.ok && loaded.error}</div>;
 
   const current = cursor >= 0 ? events[cursor] : undefined;
   const currentTx = current?.txId !== undefined ? transmissions.find((t) => t.txId === current.txId) : undefined;
@@ -82,7 +92,8 @@ export function App() {
     <div className="app">
       <header>
         <h1>Cryven <span className="muted">· песочница ядра netsim</span></h1>
-        <span className="scenario">{SCENARIOS.find((s) => s.id === scenarioId)!.title}</span>
+        {picker}
+        <span className="muted sim-info">трасса: simulate() · событий {events.length}</span>
       </header>
 
       <Controls

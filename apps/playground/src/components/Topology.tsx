@@ -72,7 +72,7 @@ export function Topology({ topology, addresses, current, tx, speed }: Props) {
     const a = pos.get(tx.from.device)!;
     const b = pos.get(tx.to.device)!;
     const color = PROTOCOL_COLOR[tx.protocol];
-    if (current.dir === "in") {
+    if (current.dir === "in" || current.dir === "drop") {
       packet = (
         <MovingPacket key={`pk-${current.seq}`} from={lerp(a, b, 0.15)} to={lerp(a, b, 0.85)} color={color} seconds={0.65 / speed} />
       );

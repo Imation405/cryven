@@ -52,8 +52,12 @@ export function Ladder({ topology, transmissions, cursor, selectedTx, onSelect }
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(t)}
             >
               <rect x={0} y={y - ROW / 2} width={width} height={ROW} className="msg-hit" />
-              <line x1={x1} y1={y + 6} x2={x2 + (x2 > x1 ? -4 : 4)} y2={y + 6} stroke={color} strokeWidth={2} markerEnd={`url(#arrow-${t.protocol})`} />
-              <text x={(x1 + x2) / 2} y={y} className="msg-label">{t.label}</text>
+              <line
+                x1={x1} y1={y + 6} x2={x2 + (x2 > x1 ? -4 : 4)} y2={y + 6} stroke={color} strokeWidth={2}
+                strokeDasharray={t.dropped ? "5 4" : undefined} markerEnd={t.dropped ? undefined : `url(#arrow-${t.protocol})`}
+              />
+              {t.dropped && <path d={`M${x2 - 5} ${y + 1}l10 10m0 -10l-10 10`} className="msg-drop" />}
+              <text x={(x1 + x2) / 2} y={y} className="msg-label">{t.dropped ? `✕ ${t.label}` : t.label}</text>
             </g>
           );
         })}

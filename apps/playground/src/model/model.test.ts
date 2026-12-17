@@ -3,6 +3,7 @@ import { fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
 import { formatReason } from "./reason";
 import { addressesFromScenario } from "./addresses";
 import { describeFrame, lastFrameSeq, transmissionsOf } from "./transmissions";
+import { loadScenario, SCENARIOS } from "./scenarios";
 
 const fx = fixtures.pingViaRouter();
 if (!fx.ok) throw new Error(fx.error);
@@ -48,6 +49,7 @@ describe("transmissionsOf", () => {
 
   it("каждая передача — пара out → in по порядку", () => {
     expect(tx.length).toBe(12);
+    expect(tx.some((t) => t.dropped)).toBe(false);
     for (const t of tx) expect(t.inSeq).toBeGreaterThan(t.outSeq);
     expect(tx.map((t) => t.outSeq)).toEqual([...tx.map((t) => t.outSeq)].sort((a, b) => a - b));
   });
@@ -67,5 +69,39 @@ describe("transmissionsOf", () => {
     expect(lastFrameSeq(events, 2)).toBeUndefined();
     expect(lastFrameSeq(events, 3)).toBe(3);
     expect(lastFrameSeq(events, events.length - 1)).toBe(events.length - 2);
+  });
+});
+
+describe("сценарии песочницы (simulate)", () => {
+  const loaded = SCENARIOS.map((def) => {
+    const r = loadScenario(def);
+    if (!r.ok) throw new Error(`${def.id}: ${r.error}`);
+    return [def.id, r.value] as const;
+  });
+  const byId = new Map(loaded);
+  const has = (id: string, code: string) => byId.get(id)!.simulation.events.some((e) => e.reason.code === code);
+
+  it("все строятся, тексты причин заполнены", () => {
+    expect(loaded.length).toBe(SCENARIOS.length);
+    for (const [, l] of loaded) {
+      for (const e of l.simulation.events) expect(formatReason(e.reason, NETSIM_I18N_RU)).not.toMatch(/\{\w+\}/);
+    }
+  });
+
+  it("каждый показывает свой случай", () => {
+    expect(has("arp-no-reply", "ARP_NO_REPLY")).toBe(true);
+    expect(has("no-route", "ICMP_UNREACHABLE_RECEIVED")).toBe(true);
+    expect(has("shutdown", "LINK_DOWN")).toBe(true);
+    expect(has("routing-loop", "ICMP_TIME_EXCEEDED_RECEIVED")).toBe(true);
+    expect(byId.get("ping-x3")!.simulation.events.filter((e) => e.reason.code === "ICMP_ECHO_REPLY_RECEIVED")).toHaveLength(3);
+  });
+
+  it("пары out → drop — отброшенные передачи", () => {
+    // На петле r2 отбрасывает пакет с истёкшим TTL прямо на приёме.
+    const tx = transmissionsOf(byId.get("routing-loop")!.simulation.events);
+    const dropped = tx.filter((t) => t.dropped);
+    expect(dropped).toHaveLength(1);
+    expect(dropped[0]!.to.device).toBe("r2");
+    expect(tx.every((t) => t.inSeq > t.outSeq)).toBe(true);
   });
 });

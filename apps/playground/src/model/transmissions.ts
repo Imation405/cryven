@@ -1,10 +1,11 @@
 import { decodeFrame, type Layer, type TraceEvent } from "@cryven/netsim";
 
-/** Одна передача кадра по линку: пара событий out → in с общим txId. */
+/** Одна передача кадра по линку: пара событий out → in (или out → drop) с общим txId. */
 export interface Transmission {
   txId: number;
   outSeq: number;
-  inSeq: number;
+  inSeq: number; // событие на приёмной стороне: принят или отброшен
+  dropped: boolean; // приёмник отбросил кадр (не ему, фильтр коммутатора, TTL…)
   from: { device: string; iface: string };
   to: { device: string; iface: string };
   bytes: Uint8Array;
@@ -47,13 +48,14 @@ export function transmissionsOf(events: readonly TraceEvent[]): Transmission[] {
   for (const e of events) {
     if (e.kind !== "frame" || e.txId === undefined || !e.iface || !e.bytes) continue;
     if (e.dir === "out") outs.set(e.txId, e);
-    else if (e.dir === "in") {
+    else if (e.dir === "in" || e.dir === "drop") {
       const o = outs.get(e.txId);
       if (!o || !o.iface) continue;
       result.push({
         txId: e.txId,
         outSeq: o.seq,
         inSeq: e.seq,
+        dropped: e.dir === "drop",
         from: { device: o.device, iface: o.iface },
         to: { device: e.device, iface: e.iface },
         bytes: e.bytes,
