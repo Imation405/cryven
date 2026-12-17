@@ -1,0 +1,23 @@
+{
+  "name": "@cryven/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Песочница ядра netsim (поток A): визуальная проверка трасс, не продуктовое приложение",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

@@ -14,6 +14,7 @@ packages/trainers   генераторы и проверка задач трен
 packages/content-schema  типы и валидация форматов контента (позже)
 apps/mobile         приложение Expo (позже)
 apps/admin          веб-админка (позже)
+apps/playground     песочница ядра: веб-просмотр трасс netsim (поток A, для разработки)
 services/api        бэкенд FastAPI + PostgreSQL (позже)
 content/            исходники контента: уроки, сценарии, лабы, вопросы (JSON/YAML)
 docs/               ТЗ, архитектура, задачи

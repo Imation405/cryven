@@ -9,3 +9,15 @@
 - Свободные задачи — [docs/TASKS.md](docs/TASKS.md)
 
 Статус: проектирование; начинается этап 0 (прототип).
+
+## Запуск
+
+Нужен Node.js 22.12+.
+
+```bash
+npm ci
+npm test              # тесты всех пакетов
+npm run typecheck     # проверка типов
+npm run dev -w @cryven/playground   # песочница ядра: http://127.0.0.1:5173
+```
+
