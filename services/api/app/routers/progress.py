@@ -1,7 +1,12 @@
-"""Синхронизация, прогресс, карточки (ТЗ 3.11, 3.14, 3.18). Реализация — A1.6 и A1.7."""
+"""Синхронизация и прогресс (ТЗ 3.14, 3.18) — A1.6; карточки (ТЗ 3.11) — A1.7."""
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
 
+from .. import progress
+from ..accounts import Auth, require_auth
+from ..content_store import snapshot
+from ..db import get_session
 from ..errors import not_implemented, responses
 from ..schemas.progress import CardsDue, ProgressSummary
 from ..schemas.sync import SyncRequest, SyncResponse
@@ -11,16 +16,21 @@ from .common import Credentials, bearer, planned
 router = APIRouter(prefix="/v1", tags=["прогресс"])
 
 
-@router.post("/sync/events", response_model=SyncResponse, responses=responses(401, 501),
-             **planned("A1.6", f"Пакет событий из офлайн-очереди.\n\n{SYNC_RULES}"))
-def sync_events(req: SyncRequest, cred: Credentials = Depends(bearer)) -> SyncResponse:
-    raise not_implemented("A1.6")
+@router.post("/sync/events", response_model=SyncResponse, responses=responses(401, 503),
+             description=f"Пакет событий из офлайн-очереди. Удалить из очереди: `accepted` + `duplicates` + `rejected`.\n\n{SYNC_RULES}")
+def sync_events(req: SyncRequest, auth: Auth = Depends(require_auth), db: Session = Depends(get_session)) -> SyncResponse:
+    result = progress.sync(db, auth.user, req.events, snapshot(db))
+    db.commit()
+    return result
 
 
-@router.get("/progress", response_model=ProgressSummary, responses=responses(401, 501),
-            **planned("A1.6", "Сводный прогресс: XP, уровень, серия, уроки, тренажёры, освоение программы."))
-def progress(cred: Credentials = Depends(bearer)) -> ProgressSummary:
-    raise not_implemented("A1.6")
+@router.get("/progress", response_model=ProgressSummary, responses=responses(401, 503),
+            description="Сводный прогресс: XP, уровень, серия, уроки, сценарии, тренажёры, освоение программы. "
+            "Пропуски в серии закрываются заморозками при этом запросе, если заморозок хватает.")
+def get_progress(auth: Auth = Depends(require_auth), db: Session = Depends(get_session)) -> ProgressSummary:
+    result = progress.summary(db, auth.user, snapshot(db))
+    db.commit()
+    return result
 
 
 @router.get("/cards/due", response_model=CardsDue, responses=responses(401, 501),

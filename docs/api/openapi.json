@@ -1328,7 +1328,7 @@
           "прогресс"
         ],
         "summary": "Sync Events",
-        "description": "Пакет событий из офлайн-очереди.\n\nОфлайн-синхронизация: события из очереди клиента (ТЗ 3.18, 7.4 `learning_events`).\n\nПравила:\n- идемпотентность по `client_event_id`: повторно присланное событие попадает в `duplicates` и не применяется второй раз;\n- события применяются в порядке `client_ts`; состояние (где остановился в уроке, статус) — «последняя запись по\n  времени события», при этом завершённый урок не становится снова начатым; XP и статистика — сумма;\n- XP начисляет сервер по своим правилам, клиент его не присылает;\n- отклоняются по одному (`rejected`), не ломая пачку: неизвестный тип, время из будущего (больше чем на 5 минут\n  вперёд от `server_time`), неизвестный или неопубликованный контент, неизвестная версия.\n\n\n**Статус:** описан в контракте, реализация — A1.6; сейчас отвечает 501.",
+        "description": "Пакет событий из офлайн-очереди. Удалить из очереди: `accepted` + `duplicates` + `rejected`.\n\nОфлайн-синхронизация: события из очереди клиента (ТЗ 3.18, 7.4 `learning_events`).\n\nПравила:\n- идемпотентность по `client_event_id`: повторно присланное событие попадает в `duplicates` и не применяется второй раз;\n- события применяются в порядке `client_ts`; состояние (где остановился в уроке, статус) — «последняя запись по\n  времени события», при этом завершённый урок не становится снова начатым; XP и статистика — сумма;\n- XP начисляет сервер по своим правилам, клиент его не присылает (правила — `docs/CONTRACTS.md`, раздел 2);\n- день события (для серии и дневных лимитов XP) — дата `client_ts` в часовом поясе пользователя (`/v1/me`);\n- отклоняются по одному (`rejected`), не ломая пачку: неизвестный тип, время из будущего (больше чем на 5 минут\n  вперёд от `server_time`), неизвестный или неопубликованный контент, неизвестная версия.",
         "operationId": "sync_events_v1_sync_events_post",
         "requestBody": {
           "content": {
@@ -1371,8 +1371,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1386,9 +1386,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.6"
+        ]
       }
     },
     "/v1/progress": {
@@ -1396,9 +1394,9 @@
         "tags": [
           "прогресс"
         ],
-        "summary": "Progress",
-        "description": "Сводный прогресс: XP, уровень, серия, уроки, тренажёры, освоение программы.\n\n**Статус:** описан в контракте, реализация — A1.6; сейчас отвечает 501.",
-        "operationId": "progress_v1_progress_get",
+        "summary": "Get Progress",
+        "description": "Сводный прогресс: XP, уровень, серия, уроки, сценарии, тренажёры, освоение программы. Пропуски в серии закрываются заморозками при этом запросе, если заморозок хватает.",
+        "operationId": "get_progress_v1_progress_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1430,8 +1428,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1445,9 +1443,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.6"
+        ]
       }
     },
     "/v1/cards/due": {
@@ -1599,7 +1595,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2212,7 +2208,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2278,7 +2274,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2648,9 +2644,20 @@
             "type": "integer",
             "title": "Xp Total"
           },
+          "xp_today": {
+            "type": "integer",
+            "title": "Xp Today",
+            "description": "XP за сегодня (по часовому поясу пользователя)"
+          },
           "level": {
             "type": "integer",
-            "title": "Level"
+            "title": "Level",
+            "description": "Уровень L достигается при 25·L·(L−1) XP: 0, 50, 150, 300, 500…"
+          },
+          "next_level_at": {
+            "type": "integer",
+            "title": "Next Level At",
+            "description": "Сколько всего XP нужно для следующего уровня"
           },
           "streak": {
             "$ref": "#/components/schemas/Streak"
@@ -2713,7 +2720,9 @@
         "type": "object",
         "required": [
           "xp_total",
+          "xp_today",
           "level",
+          "next_level_at",
           "streak",
           "lessons",
           "scenarios",
@@ -2826,7 +2835,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2988,7 +2997,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -3013,7 +3022,8 @@
         "properties": {
           "current": {
             "type": "integer",
-            "title": "Current"
+            "title": "Current",
+            "description": "Дней подряд, включая сегодня (если сегодня уже учился) или до вчера"
           },
           "best": {
             "type": "integer",
@@ -3034,7 +3044,13 @@
           },
           "freezes_left": {
             "type": "integer",
-            "title": "Freezes Left"
+            "title": "Freezes Left",
+            "description": "Заморозки: +1 за каждые 7 дней серии, не больше 2; закрывают пропуск автоматически"
+          },
+          "active_today": {
+            "type": "boolean",
+            "title": "Active Today",
+            "description": "Сегодня уже было учебное действие (иначе серия под угрозой)"
           }
         },
         "additionalProperties": false,
@@ -3043,7 +3059,8 @@
           "current",
           "best",
           "last_active_date",
-          "freezes_left"
+          "freezes_left",
+          "active_today"
         ],
         "title": "Streak"
       },
@@ -3315,7 +3332,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",

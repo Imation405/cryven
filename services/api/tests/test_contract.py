@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.main import app
 from app.openapi_export import TARGET, render
@@ -30,8 +31,6 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
     ("POST", "/v1/auth/phone/otp"): ("/v1/auth/phone/otp", {"phone": "+998901234567"}),
     ("POST", "/v1/auth/phone/verify"): ("/v1/auth/phone/verify", {"phone": "+998901234567", "code": "1234", "device": DEVICE}),
     ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
-    ("POST", "/v1/sync/events"): ("/v1/sync/events", {"events": [event("lesson.complete", {"lesson": "arp-basics", "version": 1})]}),
-    ("GET", "/v1/progress"): ("/v1/progress", None),
     ("GET", "/v1/cards/due"): ("/v1/cards/due?limit=20", None),
 }
 
@@ -115,28 +114,25 @@ def test_sync_known_and_unknown_events() -> None:
     assert isinstance(unknown, UnknownEvent) and unknown.type == "lab.finished"
 
 
-def test_sync_unknown_type_is_not_a_validation_error(client: TestClient) -> None:
-    # Неизвестный тип отклоняется поштучно в ответе (A1.6), а не ошибкой 422 на весь пакет.
-    r = client.post("/v1/sync/events", json={"events": [event("future.thing", {"a": 1})]}, headers=AUTH)
-    assert r.status_code == 501
-
-
 @pytest.mark.parametrize(
     "bad",
     [
         event("card.review", {"card": "arp-what", "rating": 5}),
         event("lesson.complete", {"lesson": "arp-basics"}),
         {**event("lesson.complete", {"lesson": "arp-basics", "version": 1}), "client_event_id": "not-a-uuid"},
+        {**event("lesson.complete", {"lesson": "arp-basics", "version": 1}), "client_ts": "2026-12-18T10:00:00"},  # без пояса
+        event("trainer.session", {"skill": "vlsm", "mode": "sprint", "correct": 7, "total": 6, "duration_s": 60}),
     ],
 )
-def test_sync_bad_known_event_is_422(client: TestClient, bad: dict[str, Any]) -> None:
-    r = client.post("/v1/sync/events", json={"events": [bad]}, headers=AUTH)
-    assert r.status_code == 422
+def test_sync_bad_known_event_is_invalid(bad: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        SyncRequest.model_validate({"events": [bad]})
 
 
-def test_sync_batch_limit(client: TestClient) -> None:
+def test_sync_batch_limit() -> None:
     ev = [event("scenario.view", {"scenario": "ping-via-router", "completed": False}) for _ in range(501)]
-    assert client.post("/v1/sync/events", json={"events": ev}, headers=AUTH).status_code == 422
+    with pytest.raises(ValidationError):
+        SyncRequest.model_validate({"events": ev})
 
 
 def _ts_refs(node: Any) -> set[str]:

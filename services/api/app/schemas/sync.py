@@ -4,7 +4,8 @@
 - идемпотентность по `client_event_id`: повторно присланное событие попадает в `duplicates` и не применяется второй раз;
 - события применяются в порядке `client_ts`; состояние (где остановился в уроке, статус) — «последняя запись по
   времени события», при этом завершённый урок не становится снова начатым; XP и статистика — сумма;
-- XP начисляет сервер по своим правилам, клиент его не присылает;
+- XP начисляет сервер по своим правилам, клиент его не присылает (правила — `docs/CONTRACTS.md`, раздел 2);
+- день события (для серии и дневных лимитов XP) — дата `client_ts` в часовом поясе пользователя (`/v1/me`);
 - отклоняются по одному (`rejected`), не ломая пачку: неизвестный тип, время из будущего (больше чем на 5 минут
   вперёд от `server_time`), неизвестный или неопубликованный контент, неизвестная версия.
 """
@@ -13,7 +14,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Discriminator, Field, Tag
+from pydantic import AwareDatetime, ConfigDict, Discriminator, Field, Tag, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from .common import Model, Slug
@@ -22,7 +23,7 @@ from .progress import ProgressSummary
 
 class EventBase(Model):
     client_event_id: UUID = Field(description="Создаётся на устройстве один раз; при повторной отправке тот же")
-    client_ts: datetime = Field(description="Время события на устройстве, ISO 8601 с часовым поясом")
+    client_ts: AwareDatetime = Field(description="Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)")
 
 
 class LessonProgress(Model):
@@ -57,6 +58,12 @@ class TrainerSession(Model):
     correct: int = Field(ge=0)
     total: int = Field(ge=0)
     duration_s: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _correct_le_total(self) -> "TrainerSession":
+        if self.correct > self.total:
+            raise ValueError("correct не может быть больше total")
+        return self
 
 
 class CardReview(Model):

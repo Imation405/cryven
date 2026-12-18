@@ -29,15 +29,18 @@ class TrainerStat(Model):
 
 
 class Streak(Model):
-    current: int
+    current: int = Field(description="Дней подряд, включая сегодня (если сегодня уже учился) или до вчера")
     best: int
     last_active_date: date | None = Field(description="По часовому поясу пользователя")
-    freezes_left: int
+    freezes_left: int = Field(description="Заморозки: +1 за каждые 7 дней серии, не больше 2; закрывают пропуск автоматически")
+    active_today: bool = Field(description="Сегодня уже было учебное действие (иначе серия под угрозой)")
 
 
 class ProgressSummary(Model):
     xp_total: int
-    level: int
+    xp_today: int = Field(description="XP за сегодня (по часовому поясу пользователя)")
+    level: int = Field(description="Уровень L достигается при 25·L·(L−1) XP: 0, 50, 150, 300, 500…")
+    next_level_at: int = Field(description="Сколько всего XP нужно для следующего уровня")
     streak: Streak
     lessons: dict[Slug, LessonState]
     scenarios: dict[Slug, ScenarioState]

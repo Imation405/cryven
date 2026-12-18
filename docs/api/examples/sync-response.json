@@ -20,12 +20,15 @@
   "server_time": "2026-12-18T05:09:01Z",
   "progress": {
     "xp_total": 145,
+    "xp_today": 37,
     "level": 2,
+    "next_level_at": 150,
     "streak": {
       "current": 3,
-      "best": 5,
+      "best": 8,
       "last_active_date": "2026-12-18",
-      "freezes_left": 1
+      "freezes_left": 1,
+      "active_today": true
     },
     "lessons": {
       "arp-basics": {
