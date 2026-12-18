@@ -1,0 +1,32 @@
+{
+  "name": "@cryven/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Приложение Cryven (поток B): Expo — iOS, Android и веб из одного кода",
+  "main": "index",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "export:web": "setup-skia-web public && expo export --platform web",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cryven/netsim": "0.0.0",
+    "@expo/metro-runtime": "58.0.19",
+    "@shopify/react-native-skia": "2.14.0",
+    "expo": "58.1.4",
+    "expo-status-bar": "58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-web": "0.21.4",
+    "react-native-worklets": "0.13.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Cryven",
+    "slug": "cryven",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android", "web"],
+    "web": { "output": "single" }
+  }
+}

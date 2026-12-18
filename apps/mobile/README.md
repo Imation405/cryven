@@ -1,0 +1,50 @@
+# apps/mobile — приложение Cryven (поток B)
+
+Expo / React Native на TypeScript: iOS, Android и веб из одного кода. ТЗ — `docs/TZ-B-app.md`.
+
+Сейчас здесь **B0.1** — проверка связки Skia + Reanimated + жестов: экран с 30 движущимися точками,
+сдвигом и масштабом поля и счётчиком кадров (кадров/с и самый долгий кадр за полсекунды).
+
+## Версии (Expo SDK 58)
+
+| Пакет | Версия | Зачем |
+|---|---|---|
+| `expo` | 58.1.4 | платформа, сборка |
+| `react`, `react-dom` | 19.3.0 | ровно та версия, под которую собран рендерер React Native 0.88 (иначе ошибка «Incompatible React versions»); поэтому и `apps/playground` на 19.3.0 — в монорепозитории одна копия React |
+| `react-native` | 0.88.2 | |
+| `react-native-web`, `@expo/metro-runtime` | 0.21.4, 58.0.19 | веб-сборка |
+| `@shopify/react-native-skia` | 2.14.0 | рисование схемы и пакетов (в вебе — CanvasKit/WebAssembly) |
+| `react-native-reanimated`, `react-native-worklets` | 4.7.1, 0.13.3 | анимация на UI-потоке |
+| `react-native-gesture-handler` | 3.3.0 | жесты (API v3: `usePanGesture`, `usePinchGesture`) |
+| `react-native-safe-area-context`, `expo-status-bar` | 5.11.1, 58.0.6 | отступы под вырез и строку состояния |
+| `@types/react` (dev) | 19.3.4 | |
+
+Версии взяты из `bundledNativeModules.json` пакета `expo@58.1.4` — с ними работает Expo Go.
+
+## Команды
+
+```bash
+npm install                          # в корне репозитория
+npm start -w @cryven/mobile          # Metro: QR-код для Expo Go на телефоне
+npm run export:web -w @cryven/mobile # веб-сборка в apps/mobile/dist
+npm test -w @cryven/mobile           # тесты логики (vitest)
+npm run typecheck -w @cryven/mobile
+```
+
+## Проверка на Android (критерий B0.1: 60 кадров/с)
+
+1. Установить **Expo Go** из Google Play.
+2. На компьютере в той же Wi-Fi сети: клонировать репозиторий, `npm install`, `npm start -w @cryven/mobile`.
+3. Отсканировать QR-код в Expo Go. Вверху экрана — «N кадров/с · худший кадр M мс»: на среднем Android
+   должно быть 60 и не больше ~20 мс, в том числе пока двигаешь и масштабируешь поле.
+
+## Устройство
+
+- `index.ts` — вход для iOS/Android; `index.web.ts` — для веба (сначала загружает CanvasKit для Skia).
+- `src/App.tsx` — корень: обработчик жестов, безопасные отступы, тема.
+- `src/demo/` — экран B0.1; вся логика (траектории, счётчик кадров) — в `motion.ts`: чистые функции с
+  `"worklet"`, они работают и в UI-потоке, и в тестах.
+- `src/i18n/` — тексты интерфейса: только ключи, никаких строк в компонентах.
+- `src/theme.ts` — цвета светлой и тёмной темы.
+
+Логика сети, разбор пакетов и тренажёры — только из пакетов потока A (`@cryven/netsim`, `@cryven/trainers`).
