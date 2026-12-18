@@ -249,6 +249,81 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 - Тексты (`/v1/i18n/{locale}`) — версия на язык; с `since` приходят изменённые строки и `removed`.
 - Медиафайлы (`media/…`) API пока не отдаёт — будут статикой с этапа эксплуатации (A1.11).
 
+## 4. Тренажёры
+
+Пакет: `packages/trainers`, импорт `@cryven/trainers`. Только TypeScript, без внешних зависимостей
+(внутри репозитория — `@cryven/content-schema`, откуда берётся список навыков). Реализован T1 — подсети IPv4 (A1.8);
+IPv6 (T2, A1.9) появится тем же интерфейсом.
+
+```ts
+import { SKILLS, generate, check, formatMessage, TRAINERS_I18N_RU } from "@cryven/trainers";
+
+type Skill = TrainerSkill;            // SKILLS = TRAINER_SKILLS из @cryven/content-schema (блок урока "trainer")
+interface Message { key: string; params: Record<string, string | number> }
+
+generate(skill: Skill, difficulty: number /* 1–5 */, seed: number /* безопасное целое */): Task; // иначе RangeError
+check(task: Task, userAnswer: unknown): CheckResult;                                             // не бросает
+
+interface Task {
+  id: string;                         // "vlsm:5:42" — skill:difficulty:seed
+  skill: Skill;
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  prompt: Message;                    // условие
+  answer: AnswerSpec;                 // kind — какое поле ввода показать; value — эталон
+  solution: Message[];                // пошаговое решение
+}
+
+interface CheckResult {
+  correct: boolean;
+  invalid: boolean;                   // ввод не распознан как ответ нужного вида («abc» вместо адреса)
+  expected: AnswerSpec["value"];
+  expectedText: string;               // эталон одной строкой: "10.0.0.1 – 10.0.0.254"
+  explanation: Message[];             // = task.solution
+}
+```
+
+Задача — обычные данные: её можно сохранить в JSON и проверить позже. `invalid` — подсказка для интерфейса
+(«не понял ответ»), считать ли это попыткой — решает приложение.
+
+| `answer.kind` | Поле ввода | `value` (эталон) | Что ещё принимается |
+|---|---|---|---|
+| `number` | целое | `254` | число, `"16 777 214"`, `"16,777,214"` |
+| `bin` | двоичное, `bits`: 8 или 16 | `"10101100"` | пробелы и `_` между цифрами, `0b`, без ведущих нулей |
+| `hex` | шестнадцатеричное, `digits`: 2 или 4 | `"0xAC"` | `ac`, `0xac`, `ACh`, без ведущих нулей |
+| `ipv4` | адрес, маска или wildcard | `"10.0.0.0"` | лишние пробелы, запятые вместо точек, ведущие нули в октетах |
+| `prefix` | длина префикса | `26` | `"/26"`, `"26"`, маска `255.255.255.192` |
+| `cidr` | адрес/префикс | `"10.0.0.64/26"` | `"10.0.0.64 /26"`, `"10.0.0.64 255.255.255.192"`, `"10.0.0.64/255.255.255.192"` |
+| `range` | первый и последний адрес | `{ first, last }` | `[first, last]`, строка `"a - b"`, `"a – b"`, `"a; b"`, `"a, b"`, `"a b"` |
+| `vlsm` | подсеть на каждый сегмент; есть `network` и `segments: { id, hosts }[]` | `{ A: "…/26", B: "…/30" }` | массив в порядке `segments`. Верно **любое** корректное распределение: у каждого сегмента подсеть наименьшего размера, адрес выровнен, всё внутри `network`, без пересечений |
+
+Сложность:
+
+| Навык | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| `bin_dec` | октеты масок, bin ↔ dec | октет bin → dec | октет dec → bin | октет, bin/dec/hex в любую сторону | 16 бит, в любую сторону |
+| `ipv4_network`, `ipv4_broadcast`, `ipv4_host_range`, `ipv4_host_count` | /8, /16, /24; префикс или маска | /25–/30 | /17–/23 | /9–/30, префикс или маска | /1–/30 |
+| `mask_prefix` | /8, /16, /24 | /25–/30 | /17–/23 | /9–/30 | /0–/32 |
+| `wildcard` | маска → wildcard, /8–/24 | то же, /25–/30 | + wildcard → маска | + префикс ↔ wildcard, /9–/30 | /0–/32 |
+| `subnet_split` | /24 на 2 или 4 | /24 на 2–16 | /16–/23, до 32 подсетей | /8–/24, по числу подсетей или узлов | /8–/26, до 512 подсетей |
+| `vlsm` | /24, 2 сегмента | /24, 3 | /23–/24, 3–4 | /20–/24, 4–5 | /16–/26, 4–6, бывают каналы точка-точка |
+| `summarize` | две соседние /24 | 4 или 8 соседних /24 | полный набор из 2–8 подсетей | до 5 сетей разной длины вразброс | до 6 таких сетей |
+
+На 1–3 адреса — из частных диапазонов (RFC 1918), дальше — любые одноадресные. В `ipv4_host_count` на 4–5
+бывает обратная задача: самый длинный префикс по числу узлов (`answer.kind = "prefix"`).
+Число узлов считается как 2^n − 2; /31 и /32 в задачах про узлы не встречаются.
+
+**Тексты:** `TRAINERS_I18N_RU` (файл `packages/trainers/src/i18n/ru.json`): `trainer.<skill>.<вариант>` —
+условия, `trainer.step.<шаг>` — шаги решения. `formatMessage(msg, dict?)` подставляет параметры (`{name}`).
+Тест гарантирует, что у каждого ключа есть текст и все параметры шаблона передаются. Двоичные числа в шагах —
+32 бита по октетам через точку, их лучше показывать моноширинным шрифтом.
+
+**Детерминированность:** своя случайность (mulberry32, зерно — FNV-1a от `id`), без `Math.random`. В пределах
+одной `TRAINERS_VERSION` одинаковые аргументы дают одинаковую задачу — для ежедневного вызова достаточно общего
+зерна (например, номера дня). Генераторы меняются только со сменой версии и записью в журнале.
+
+**Статистика:** итог серии задач приложение отправляет событием `trainer.session`
+(`skill`, `mode`, `correct`, `total`, `duration_s`) — раздел 2.
+
 ## Журнал изменений
 
 | Версия | Дата | Что |
@@ -256,6 +331,7 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
+| trainers 1.0.0 | 2026-12-18 | A1.8: `@cryven/trainers` — `generate`, `check`, `formatMessage`, `SKILLS`, `TRAINERS_I18N_RU`, `TRAINERS_VERSION`; к интерфейсу из T1 добавлены `Task.solution`, `CheckResult.invalid` и `expectedText`; форматы ответов и сложность — раздел 4 |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.7: `/v1/cards/due` реализован; `card.review` применяется (FSRS-5) и даёт XP; правила — раздел 2 |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.6: `/v1/sync/events` и `/v1/progress` реализованы; `client_ts` — обязательно с часовым поясом; `trainer.session`: `correct ≤ total`; в `ProgressSummary` добавлены `xp_today`, `next_level_at`, в `Streak` — `active_today`; правила XP и серии — раздел 2 |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.5: вход гостя и по e-mail, refresh/logout, `/v1/me` (GET/PATCH/DELETE), `/v1/me/goals` реализованы; методы контента требуют токен; телефон — задача A1.12, Apple/Google — A1.13 (`x-task`); пароль — scrypt (вместо argon2 из черновика); refresh живёт 180 дней |
