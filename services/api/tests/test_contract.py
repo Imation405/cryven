@@ -27,19 +27,9 @@ def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 # Корректный запрос для каждого метода: тело проходит проверку, поэтому ответ — 501, а не 422.
 SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
-    ("POST", "/v1/auth/guest"): ("/v1/auth/guest", {"device": DEVICE}),
-    ("POST", "/v1/auth/email/register"): ("/v1/auth/email/register", {"email": "a@example.com", "password": "12345678", "device": DEVICE}),
-    ("POST", "/v1/auth/email/login"): ("/v1/auth/email/login", {"email": "a@example.com", "password": "12345678", "device": DEVICE}),
     ("POST", "/v1/auth/phone/otp"): ("/v1/auth/phone/otp", {"phone": "+998901234567"}),
     ("POST", "/v1/auth/phone/verify"): ("/v1/auth/phone/verify", {"phone": "+998901234567", "code": "1234", "device": DEVICE}),
     ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
-    ("POST", "/v1/auth/refresh"): ("/v1/auth/refresh", {"refresh_token": "x"}),
-    ("POST", "/v1/auth/logout"): ("/v1/auth/logout", {"refresh_token": "x"}),
-    ("GET", "/v1/me"): ("/v1/me", None),
-    ("PATCH", "/v1/me"): ("/v1/me", {"display_name": "Аня"}),
-    ("DELETE", "/v1/me"): ("/v1/me", None),
-    ("GET", "/v1/me/goals"): ("/v1/me/goals", None),
-    ("PUT", "/v1/me/goals"): ("/v1/me/goals", {"goal": "ccna", "track": "basics", "daily_minutes": 15}),
     ("POST", "/v1/sync/events"): ("/v1/sync/events", {"events": [event("lesson.complete", {"lesson": "arp-basics", "version": 1})]}),
     ("GET", "/v1/progress"): ("/v1/progress", None),
     ("GET", "/v1/cards/due"): ("/v1/cards/due?limit=20", None),
@@ -90,15 +80,15 @@ def test_errors_use_one_format() -> None:
 
 
 def test_validation_error_format(client: TestClient) -> None:
-    r = client.post("/v1/auth/email/register", json={"email": "a@example.com", "password": "short", "device": DEVICE})
+    r = client.post("/v1/auth/phone/otp", json={"phone": "8-901-234-56-78"})
     assert r.status_code == 422
     err = r.json()["error"]
     assert err["code"] == "validation_error"
-    assert ["body", "password"] in [e["loc"] for e in err["details"]["errors"]]
+    assert ["body", "phone"] in [e["loc"] for e in err["details"]["errors"]]
 
 
 def test_unknown_fields_are_rejected(client: TestClient) -> None:
-    r = client.post("/v1/auth/guest", json={"device": DEVICE, "devise": DEVICE})
+    r = client.post("/v1/auth/phone/otp", json={"phone": "+998901234567", "phone_number": "+998901234567"})
     assert r.status_code == 422
 
 

@@ -139,8 +139,16 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 - Ошибки: `{"error": {"code": "...", "message": "...", "details": {...}}}`, `details` — не всегда; коды HTTP — по смыслу.
   `message` — для разработчика, пользователю показывать текст по `code`. Ошибка проверки запроса — 422,
   `code: "validation_error"`, `details.errors` — список `{loc, msg, type}`.
-- Аутентификация: `Authorization: Bearer <access>`, короткий access + одноразовый refresh (`/v1/auth/refresh`).
-  Токен есть и у гостя (`POST /v1/auth/guest`); вход гостя в аккаунт переносит его прогресс (`merged_guest`).
+- Аутентификация: `Authorization: Bearer <access>`. Токены непрозрачные (`cva_…` — access, 15 минут;
+  `cvr_…` — refresh, 180 дней, одноразовый). Разбирать их на клиенте нельзя — только хранить и отправлять.
+  - Токен есть и у гостя (`POST /v1/auth/guest`). У гостя нет пароля: потерял refresh — аккаунт не восстановить.
+  - Регистрация или вход с токеном гостя: новый способ входа привязывается к гостю (тот же `id`), а если аккаунт
+    уже есть — вход в него и перенос прогресса гостя (`merged_guest: true`). Сессия гостя закрывается.
+  - 401: `unauthorized` (нет токена или недействителен), `token_expired` (обновить через `/v1/auth/refresh` и
+    повторить запрос), `invalid_credentials`, `invalid_refresh` и `refresh_reused` (войти заново).
+  - Обновление — один запрос за раз. Повтор старого refresh в течение 2 минут (ответ потерялся) снова даёт новую
+    пару; позже — сессия отзывается как украденная.
+  - Все методы, кроме `/v1/health` и `/v1/auth/*`, требуют токен.
 - Методы, которые описаны, но ещё не реализованы, помечены `x-status: planned` и `x-task: A1.x` и отвечают 501
   (`code: "not_implemented"`). Когда задача сделана, пометка снимается.
 - Контент в ответах — тот же JSON, что в `content/`: в схеме это объект с полем `x-ts-type`
@@ -229,6 +237,7 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
+| REST 1.0.0-draft.1 | 2026-12-18 | A1.5: вход гостя и по e-mail, refresh/logout, `/v1/me` (GET/PATCH/DELETE), `/v1/me/goals` реализованы; методы контента требуют токен; телефон — задача A1.12, Apple/Google — A1.13 (`x-task`); пароль — scrypt (вместо argon2 из черновика); refresh живёт 180 дней |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.4: методы контента реализованы (`/v1/content/manifest`, `/bundle`, `/tracks`, `/tracks/{id}`, `/lessons/{id}`, `/scenarios/{id}`, `/i18n/{locale}`); `content_version` — номер релиза (`"12"`); 503 `content_unavailable`, пока контент не импортирован; токен пока не проверяется (A1.5). Правила публикации — раздел 3. `buildBundle`, `ContentBundleFile` в `@cryven/content-schema` |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.2/A1.3: первая версия контракта REST v1 — `docs/api/openapi.json` и `docs/api/examples/`; реализован только `/v1/health`, остальное `x-status: planned` (501). Оценки карточек — событием `card.review` вместо отдельного `/cards/review` |
 | v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |

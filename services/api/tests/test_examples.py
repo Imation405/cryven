@@ -48,8 +48,8 @@ def ev(n: int, type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
     "auth-response": (AuthResponse, {
-        "tokens": {"token_type": "Bearer", "access_token": "eyJ…", "access_expires_in_s": 900,
-                   "refresh_token": "r1.…", "refresh_expires_in_s": 2592000},
+        "tokens": {"token_type": "Bearer", "access_token": "cva_Xb3…", "access_expires_in_s": 900,
+                   "refresh_token": "cvr_9kQ…", "refresh_expires_in_s": 15552000},
         "user": USER, "created": True, "merged_guest": True,
     }),
     "me": (User, USER),

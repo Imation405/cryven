@@ -5,44 +5,27 @@ import json
 import os
 import shutil
 import subprocess
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.content_import import Bundle, ImportRejected, ImportStats, import_bundle, main
-from app.main import app
 from app.models import ContentRelease, ContentText, ContentVersion
 
-from .conftest import REPO, TEST_DB, needs_db
+from .conftest import REPO, bearer, needs_db, new_guest
 
 pytestmark = needs_db
-ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def db(monkeypatch: pytest.MonkeyPatch) -> Iterator[Session]:
-    cfg = Config(str(ROOT / "alembic.ini"))
-    cfg.attributes["url"] = TEST_DB
-    command.upgrade(cfg, "head")
-    engine = create_engine(TEST_DB or "")
-    with engine.begin() as c:
-        c.execute(text("TRUNCATE content_versions, content_releases, content_texts RESTART IDENTITY"))
-    monkeypatch.setenv("CRYVEN_DATABASE_URL", TEST_DB or "")
-    with Session(engine) as s:
-        yield s
-    engine.dispose()
-
-
-@pytest.fixture
-def client(db: Session) -> TestClient:
-    return TestClient(app)
+def client(api: TestClient) -> TestClient:
+    """Методы контента требуют токен — работаем как гость."""
+    api.headers.update(bearer(new_guest(api)))
+    return api
 
 
 def raw() -> dict[str, Any]:
@@ -162,6 +145,13 @@ def test_i18n_versions_and_delta(db: Session, client: TestClient) -> None:
 def test_bad_parameters(client: TestClient, url: str) -> None:
     r = client.get(url)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "validation_error")
+
+
+@pytest.mark.parametrize("url", ["/v1/content/manifest", "/v1/content/bundle", "/v1/tracks", "/v1/tracks/t1", "/v1/lessons/l1",
+                                 "/v1/scenarios/s1", "/v1/i18n/ru"])
+def test_content_needs_token(api: TestClient, url: str) -> None:
+    r = api.get(url)
+    assert (r.status_code, r.json()["error"]["code"], r.headers["www-authenticate"]) == (401, "unauthorized", "Bearer")
 
 
 def test_api_without_content(client: TestClient) -> None:
