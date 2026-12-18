@@ -5,7 +5,16 @@
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "android", "web"],
-    "web": { "output": "single" }
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "output": "single"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }

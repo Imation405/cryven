@@ -17,6 +17,7 @@ Expo / React Native на TypeScript: iOS, Android и веб из одного к
 | `react-native-reanimated`, `react-native-worklets` | 4.7.1, 0.13.3 | анимация на UI-потоке |
 | `react-native-gesture-handler` | 3.3.0 | жесты (API v3: `usePanGesture`, `usePinchGesture`) |
 | `react-native-safe-area-context`, `expo-status-bar` | 5.11.1, 58.0.6 | отступы под вырез и строку состояния |
+| `expo-updates` | 58.0.24 | обновления по воздуху (EAS Update) |
 | `@types/react` (dev) | 19.3.4 | |
 
 Версии взяты из `bundledNativeModules.json` пакета `expo@58.1.4` — с ними работает Expo Go.
@@ -37,6 +38,25 @@ npm run typecheck -w @cryven/mobile
 2. На компьютере в той же Wi-Fi сети: клонировать репозиторий, `npm install`, `npm start -w @cryven/mobile`.
 3. Отсканировать QR-код в Expo Go. Вверху экрана — «N кадров/с · худший кадр M мс»: на среднем Android
    должно быть 60 и не больше ~20 мс, в том числе пока двигаешь и масштабируешь поле.
+
+## Сборки и обновления по воздуху (EAS)
+
+Аккаунт Expo — платный, проект ещё не привязан (`eas init` добавит `extra.eas.projectId` и `updates.url` в `app.json`).
+EAS CLI не входит в зависимости — запускать `npx eas-cli@28.5.0 …` из `apps/mobile`.
+
+| Профиль (`eas.json`) | Для чего | Канал обновлений |
+|---|---|---|
+| `preview` | установка на свои устройства без магазинов: Android — APK по ссылке, iPhone — ad hoc (UDID устройства должен быть зарегистрирован) | `preview` |
+| `production` | App Store и Google Play | `production` |
+
+- Обновления: `npx eas-cli@28.5.0 update --channel preview --message "…"` — новый JS и картинки приходят в уже
+  установленное приложение при следующем запуске.
+- По воздуху **нельзя**: новые нативные модули и разрешения, переход на новый Expo SDK — нужна новая сборка.
+  `runtimeVersion` считается по отпечатку нативной части (`policy: fingerprint`): обновление попадает только в
+  сборки с той же нативной частью, несовместимое просто не установится.
+- iPhone: любая сборка для устройства требует платного Apple Developer Program (подпись). Собирает облако Expo,
+  Mac не нужен. Вход в Apple при первой сборке делает владелец аккаунта сам.
+- Ключи (токен Expo, данные Apple) — не в репозитории. Токен для сервера — в переменной `EXPO_TOKEN`.
 
 ## Устройство
 
