@@ -40,13 +40,6 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
     ("DELETE", "/v1/me"): ("/v1/me", None),
     ("GET", "/v1/me/goals"): ("/v1/me/goals", None),
     ("PUT", "/v1/me/goals"): ("/v1/me/goals", {"goal": "ccna", "track": "basics", "daily_minutes": 15}),
-    ("GET", "/v1/content/manifest"): ("/v1/content/manifest", None),
-    ("GET", "/v1/content/bundle"): ("/v1/content/bundle", None),
-    ("GET", "/v1/tracks"): ("/v1/tracks", None),
-    ("GET", "/v1/tracks/{track_id}"): ("/v1/tracks/basics", None),
-    ("GET", "/v1/lessons/{lesson_id}"): ("/v1/lessons/arp-basics", None),
-    ("GET", "/v1/scenarios/{scenario_id}"): ("/v1/scenarios/ping-via-router", None),
-    ("GET", "/v1/i18n/{locale}"): ("/v1/i18n/ru?since=3", None),
     ("POST", "/v1/sync/events"): ("/v1/sync/events", {"events": [event("lesson.complete", {"lesson": "arp-basics", "version": 1})]}),
     ("GET", "/v1/progress"): ("/v1/progress", None),
     ("GET", "/v1/cards/due"): ("/v1/cards/due?limit=20", None),
@@ -111,7 +104,7 @@ def test_unknown_fields_are_rejected(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     ("url", "code", "status"),
-    [("/v1/nope", "not_found", 404), ("/v1/tracks/Bad_Slug", "validation_error", 422)],
+    [("/v1/nope", "not_found", 404), ("/v1/cards/due?limit=0", "validation_error", 422)],
 )
 def test_not_found_and_bad_path(client: TestClient, url: str, code: str, status: int) -> None:
     r = client.get(url, headers=AUTH)

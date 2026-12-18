@@ -206,6 +206,22 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 - **Версия формата.** Новые типы блоков (`cli`, `diagram`) и вопросов (`cli`, `sim`) появятся в v2. Приложение должно пропускать неизвестный тип блока, а не падать.
 - `checkContent(files, media)` — проверка всего `content/`; нужна потоку A и админке, приложению не нужна.
 
+### Публикация (A1.4)
+
+`content/` попадает в API в два шага: `npm run content:bundle` (проверка + один JSON, тип `ContentBundleFile`)
+и `python -m app.content_import <файл> [--drafts]` в `services/api`. Что из этого видит приложение:
+
+- Без `--drafts` — только `status: published` (по умолчанию у урока, вопроса и сценария); с `--drafts` — ещё
+  `draft` и `review` (для разработки и тестового сервера). Архивный трек не виден никогда.
+- Урок виден, только если он в видимом треке. В ответе API из модулей трека убраны невидимые уроки,
+  модули без видимых уроков убраны целиком — `track.modules[].lessons` всегда можно запросить.
+- Вопросы и колоды видны вместе со своим треком; сценарии и глоссарий — сами по себе.
+- Видимый урок не ссылается на невидимый сценарий, вопрос или карточку: такой импорт отменяется.
+- `version` единицы контента растёт, только когда меняется то, что отдаёт API (в т.ч. из-за фильтра выше);
+  `content_version` в манифесте — номер импорта, который что-то изменил. Повторный импорт того же — без изменений.
+- Тексты (`/v1/i18n/{locale}`) — версия на язык; с `since` приходят изменённые строки и `removed`.
+- Медиафайлы (`media/…`) API пока не отдаёт — будут статикой с этапа эксплуатации (A1.11).
+
 ## Журнал изменений
 
 | Версия | Дата | Что |
@@ -213,6 +229,7 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
+| REST 1.0.0-draft.1 | 2026-12-18 | A1.4: методы контента реализованы (`/v1/content/manifest`, `/bundle`, `/tracks`, `/tracks/{id}`, `/lessons/{id}`, `/scenarios/{id}`, `/i18n/{locale}`); `content_version` — номер релиза (`"12"`); 503 `content_unavailable`, пока контент не импортирован; токен пока не проверяется (A1.5). Правила публикации — раздел 3. `buildBundle`, `ContentBundleFile` в `@cryven/content-schema` |
 | REST 1.0.0-draft.1 | 2026-12-18 | A1.2/A1.3: первая версия контракта REST v1 — `docs/api/openapi.json` и `docs/api/examples/`; реализован только `/v1/health`, остальное `x-status: planned` (501). Оценки карточек — событием `card.review` вместо отдельного `/cards/review` |
 | v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |
 | v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |
