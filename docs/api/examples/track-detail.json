@@ -1,0 +1,63 @@
+{
+  "track": {
+    "id": "basics",
+    "title_key": "track.basics.title",
+    "description_key": "track.basics.description",
+    "vendor": "neutral",
+    "is_free": true,
+    "status": "draft",
+    "objectives": [
+      {
+        "code": "1",
+        "title_key": "track.basics.obj.1"
+      },
+      {
+        "code": "1.1",
+        "title_key": "track.basics.obj.1.1"
+      },
+      {
+        "code": "1.2",
+        "title_key": "track.basics.obj.1.2"
+      },
+      {
+        "code": "2",
+        "title_key": "track.basics.obj.2"
+      },
+      {
+        "code": "2.1",
+        "title_key": "track.basics.obj.2.1"
+      },
+      {
+        "code": "2.2",
+        "title_key": "track.basics.obj.2.2"
+      },
+      {
+        "code": "2.3",
+        "title_key": "track.basics.obj.2.3"
+      }
+    ],
+    "modules": [
+      {
+        "id": "ip-and-arp",
+        "title_key": "track.basics.mod.ip-and-arp",
+        "is_free": true,
+        "lessons": [
+          "arp-basics"
+        ]
+      }
+    ]
+  },
+  "lessons": {
+    "arp-basics": {
+      "id": "arp-basics",
+      "title_key": "les.arp-basics.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:2.1",
+        "basics:2.2"
+      ]
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,70 @@
+{
+  "id": "arp-request-fields",
+  "track": "basics",
+  "type": "match",
+  "objective": "basics:2.1",
+  "difficulty": 2,
+  "text_key": "q.arp-request-fields.text",
+  "left": [
+    {
+      "id": "1",
+      "text_key": "q.arp-request-fields.l1"
+    },
+    {
+      "id": "2",
+      "text_key": "q.arp-request-fields.l2"
+    },
+    {
+      "id": "3",
+      "text_key": "q.arp-request-fields.l3"
+    },
+    {
+      "id": "4",
+      "text_key": "q.arp-request-fields.l4"
+    }
+  ],
+  "right": [
+    {
+      "id": "a",
+      "text_key": "q.arp-request-fields.ra"
+    },
+    {
+      "id": "b",
+      "text_key": "q.arp-request-fields.rb"
+    },
+    {
+      "id": "c",
+      "text_key": "q.arp-request-fields.rc"
+    },
+    {
+      "id": "d",
+      "text_key": "q.arp-request-fields.rd"
+    },
+    {
+      "id": "e",
+      "text_key": "q.arp-request-fields.re"
+    }
+  ],
+  "answer": {
+    "pairs": [
+      [
+        "1",
+        "a"
+      ],
+      [
+        "2",
+        "b"
+      ],
+      [
+        "3",
+        "c"
+      ],
+      [
+        "4",
+        "d"
+      ]
+    ]
+  },
+  "explanation_key": "q.arp-request-fields.explanation",
+  "source": "RFC 826; кадр seg1#1 из packages/netsim/test/vectors/linux-netns.json"
+}

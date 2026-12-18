@@ -1,0 +1,13 @@
+{
+  "id": "ping-via-router",
+  "title_key": "scn.ping-via-router.title",
+  "description_key": "scn.ping-via-router.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": true
+}

@@ -1,0 +1,97 @@
+{
+  "events": [
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000001",
+      "client_ts": "2026-12-18T10:01:00+05:00",
+      "type": "lesson.progress",
+      "payload": {
+        "lesson": "arp-basics",
+        "version": 1,
+        "block": 4
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000002",
+      "client_ts": "2026-12-18T10:02:00+05:00",
+      "type": "quiz.answer",
+      "payload": {
+        "question": "arp-request-destination",
+        "context": "lesson",
+        "context_id": "arp-basics",
+        "answer": "a",
+        "correct": true,
+        "time_ms": 5400
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000003",
+      "client_ts": "2026-12-18T10:03:00+05:00",
+      "type": "quiz.answer",
+      "payload": {
+        "question": "arp-request-fields",
+        "context": "lesson",
+        "context_id": "arp-basics",
+        "answer": [
+          [
+            "1",
+            "a"
+          ],
+          [
+            "2",
+            "c"
+          ]
+        ],
+        "correct": false,
+        "time_ms": 21000
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000004",
+      "client_ts": "2026-12-18T10:04:00+05:00",
+      "type": "lesson.complete",
+      "payload": {
+        "lesson": "arp-basics",
+        "version": 1,
+        "score_pct": 80
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000005",
+      "client_ts": "2026-12-18T10:05:00+05:00",
+      "type": "scenario.view",
+      "payload": {
+        "scenario": "ping-via-router",
+        "completed": true
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000006",
+      "client_ts": "2026-12-18T10:06:00+05:00",
+      "type": "trainer.session",
+      "payload": {
+        "skill": "ipv4_network",
+        "mode": "sprint",
+        "correct": 14,
+        "total": 16,
+        "duration_s": 60
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000007",
+      "client_ts": "2026-12-18T10:07:00+05:00",
+      "type": "card.review",
+      "payload": {
+        "card": "arp-purpose",
+        "rating": 3
+      }
+    },
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000008",
+      "client_ts": "2026-12-18T10:08:00+05:00",
+      "type": "lab.finished",
+      "payload": {
+        "lab": "vlan-basics"
+      }
+    }
+  ]
+}

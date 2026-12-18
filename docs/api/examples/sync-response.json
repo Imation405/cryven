@@ -1,0 +1,58 @@
+{
+  "accepted": [
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000002",
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000003",
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000004",
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000005",
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000006",
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000007"
+  ],
+  "duplicates": [
+    "7f0c6a1e-2b3d-4e5f-8a9b-000000000001"
+  ],
+  "rejected": [
+    {
+      "client_event_id": "7f0c6a1e-2b3d-4e5f-8a9b-000000000008",
+      "code": "unknown_type",
+      "message": "Тип события lab.finished неизвестен серверу"
+    }
+  ],
+  "server_time": "2026-12-18T05:09:01Z",
+  "progress": {
+    "xp_total": 145,
+    "level": 2,
+    "streak": {
+      "current": 3,
+      "best": 5,
+      "last_active_date": "2026-12-18",
+      "freezes_left": 1
+    },
+    "lessons": {
+      "arp-basics": {
+        "status": "completed",
+        "version": 1,
+        "last_block": 11,
+        "score_pct": 80,
+        "updated_at": "2026-12-18T05:04:00Z"
+      }
+    },
+    "scenarios": {
+      "ping-via-router": {
+        "completed": true,
+        "views": 2
+      }
+    },
+    "trainers": {
+      "ipv4_network": {
+        "attempts": 16,
+        "correct": 14,
+        "avg_ms": 3750,
+        "best_sprint": 14
+      }
+    },
+    "objectives": {
+      "basics:2.1": 0.6,
+      "basics:2.2": 0.4
+    }
+  }
+}

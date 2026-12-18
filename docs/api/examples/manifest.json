@@ -1,0 +1,54 @@
+{
+  "content_version": "2026-12-18.1",
+  "published_at": "2026-12-18T08:00:00Z",
+  "tracks": [
+    {
+      "id": "basics",
+      "version": 1
+    }
+  ],
+  "lessons": [
+    {
+      "id": "arp-basics",
+      "version": 1
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ping-via-router",
+      "version": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": "arp-cache-entries",
+      "version": 1
+    },
+    {
+      "id": "arp-first-ping-steps",
+      "version": 1
+    },
+    {
+      "id": "arp-frame-to-gateway",
+      "version": 1
+    },
+    {
+      "id": "arp-request-destination",
+      "version": 1
+    },
+    {
+      "id": "arp-request-fields",
+      "version": 1
+    }
+  ],
+  "decks": [
+    {
+      "id": "basics-arp",
+      "version": 1
+    }
+  ],
+  "glossary_version": 1,
+  "i18n": {
+    "ru": 1
+  }
+}

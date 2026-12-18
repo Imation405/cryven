@@ -1,0 +1,9 @@
+{
+  "cards.basics-arp.title": "ARP и шлюз",
+  "cards.arp-purpose.front": "Что делает ARP?",
+  "cards.arp-purpose.back": "Находит MAC-адрес по IPv4-адресу соседа в той же сети (RFC 826).",
+  "cards.arp-request-broadcast.front": "На какой MAC-адрес отправляется ARP-запрос и почему?",
+  "cards.arp-request-broadcast.back": "На широковещательный ff:ff:ff:ff:ff:ff: MAC-адрес получателя ещё неизвестен, поэтому спрашивают всех. Ответ приходит адресно.",
+  "cards.default-gateway-role.front": "Чей MAC-адрес ищет хост по ARP, если получатель в другой сети?",
+  "cards.default-gateway-role.back": "MAC-адрес шлюза по умолчанию: кадр уходит шлюзу, а IP-адрес получателя в пакете не меняется."
+}

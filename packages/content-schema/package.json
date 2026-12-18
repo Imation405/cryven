@@ -1,0 +1,17 @@
+{
+  "name": "@cryven/content-schema",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Форматы контента Cryven (уроки, вопросы, карточки, глоссарий, сценарии) и проверка content/",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cryven/netsim": "0.0.0"
+  }
+}

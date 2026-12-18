@@ -1,0 +1,11 @@
+{
+  "locale": "ru",
+  "version": 4,
+  "full": false,
+  "strings": {
+    "les.arp-basics.title": "ARP: как узнать MAC-адрес по IP"
+  },
+  "removed": [
+    "les.arp-basics.old-note"
+  ]
+}

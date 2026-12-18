@@ -1,7 +1,7 @@
 # Контракты между потоками
 
 Владелец — поток A (см. `docs/SPLIT.md`, раздел 4). Поток B использует только то, что описано здесь.
-Статус: **v0 — черновик**, станет действующим после PR с реализацией типов и фикстурой.
+Статус: **v0**, этап 0 ядра реализован полностью: типы, сериализация трассы, `simulationFromTrace`, фикстура (A0.2); кодеки и `decodeFrame` (A0.3); `simulate` (A0.4–A0.6).
 
 ## 1. netsim v0 (этап 0)
 
@@ -33,9 +33,9 @@ interface TraceEvent {
   device: string;              // id устройства из топологии
   iface?: string;              // id интерфейса; нет у internal
   dir: "in" | "out" | "drop" | "internal";
-  kind: "frame" | "table" | "timer";
-  bytes?: Uint8Array;          // кадр целиком, для kind = "frame"
-  txId?: number;               // одна передача по линку: общий у пары out → in (для анимации)
+  kind: "frame" | "decision" | "action"; // кадр | решение без кадра | действие сценария
+  bytes?: Uint8Array;          // кадр целиком, для kind = "frame": Ethernet II без FCS и без дополнения до 60 байт
+  txId?: number;               // одна передача по линку: общий у пары out → in или out → drop (для анимации)
   reason: Reason;
   tableChanges?: TableChange[];
 }
@@ -63,11 +63,13 @@ function decodeFrame(bytes: Uint8Array): Result<DecodedFrame>;
 
 interface DecodedFrame { layers: Layer[] }
 interface Layer {
-  protocol: "ethernet" | "arp" | "ipv4" | "icmp";
+  protocol: "ethernet" | "arp" | "ipv4" | "icmp" | "data" | "padding";
   offset: number;              // байт от начала кадра
-  length: number;              // длина заголовка, байт
+  length: number;              // байт: заголовок; у data/padding — все их байты
   fields: FieldInfo[];         // в порядке следования
-  checksumOk?: boolean;
+  checksumOk?: boolean;        // нет — суммы нет или проверить нельзя (неполное сообщение)
+  error?: string;              // почему дальше не разобрано (обрезано, фрагмент, неподдерживаемое)
+  embedded?: boolean;          // копия исходного пакета внутри ICMP-ошибки
 }
 interface FieldInfo {
   path: string;                // "ipv4.ttl", "ipv4.flags.df"
@@ -78,35 +80,139 @@ interface FieldInfo {
   descKey: string;             // ключ i18n «зачем это поле»
 }
 
-/** Сериализация трассы: JSON по формату 6.3 ТЗ (snake_case, байты — hex). */
+/** Сериализация трассы: JSON по формату 6.3 ТЗ (snake_case: t_us, tx_id, table_changes, next_hop; байты — hex). */
 function traceToJson(events: readonly TraceEvent[]): string;
 function traceFromJson(json: string): Result<TraceEvent[]>;
+function parseTrace(data: unknown): Result<TraceEvent[]>;          // уже распарсенный JSON
+function parseNetworkState(data: unknown): Result<NetworkState>;   // {"devices": {...}}
+function networkStateToJson(state: NetworkState): string;          // обратно, формат initial-state.json
+
+/** Simulation из готовой трассы: фикстура, золотая трасса. stateAt — накопление tableChanges. */
+function simulationFromTrace(topology: Topology, initial: NetworkState, events: readonly TraceEvent[]): Simulation;
 ```
+
+### Что делает `simulate` на этапе 0
+
+- **Устройства:** `host`/`server`/`cloud` — конечный узел; `switch_l2` (и пока `switch_l3`) — коммутатор L2 с обучением, один VLAN 1; `router` — маршрутизатор. Конфигурация хоста — `{ip, gw?}`, маршрутизатора — `{cli: [...]}` с командами `interface`, `ip address`, `no ip address`, `shutdown`, `no shutdown`, `description`, `ip route`, `hostname`, `exit`, `end`. Интерфейсы маршрутизатора выключены, пока нет `no shutdown` (как в IOS). Действие сценария — только `ping` (`count` 1–20).
+- **Ошибки входных данных** (неверный адрес, шлюз вне сети, неизвестная команда, ping на собственный адрес и т. п.) — `ok: false` со списком причин по-русски, трассы нет.
+- **`maxEvents`** (по умолчанию 5000): если трасса длиннее, это `ok: false` («превышен лимит событий»), а не обрезанная трасса. Так ловятся петли без STP.
+- **Детерминизм:** одинаковые входные данные дают побайтно одинаковую трассу; `seed` зарезервирован, на этапе 0 случайности нет.
+- **Время** (`TIMING`, мкс): передача по линку 100, обработка на устройстве 10, повтор ARP раз в 1 000 000 (3 попытки), интервал ping 1 000 000, ожидание ответа 2 000 000. Время в трассе не убывает.
+- **Кадры:** ARP совпадают побайтно с захваченными у ядра Linux (тест). Эхо-запрос: 32 байта данных `00..1f`, TTL 64, без DF; IP identification — счётчик устройства с 1; ICMP id — номер запуска ping на устройстве.
+- **Передачи:** у каждого `out` с `txId` ровно одно парное событие на другом конце линка через 100 мкс: `in` (принят) или `drop` (отброшен при приёме: не мой MAC, TTL истёк, нет маршрута, коммутатор отфильтровал). Кадр, не ушедший в линк (интерфейс выключен, линка нет), — одно событие `drop` с `LINK_DOWN` **без** `txId`.
+- **Решения** (`kind: "decision"`, `dir: "internal"`): выбор маршрута у хоста (`ROUTE_LOCAL_SUBNET`/`ROUTE_VIA_GATEWAY`/`RT_NO_ROUTE`), `ARP_CACHE_MISS`, `ARP_NO_REPLY`, `PING_TIMEOUT`. Действия (`kind: "action"`): `PING_START`, `PING_DONE`.
+- **RTT** в `ICMP_ECHO_REPLY_RECEIVED` считается от момента, когда ping поставил запрос в очередь, — первый ответ включает ожидание ARP (как в Linux).
+
+MAC в трассе и таблицах — канонический вид `00:50:79:66:68:01` (не `0050.7966.6801`, как в примере 6.3 ТЗ). `table_changes` применяются по ключу: MAC — (vlan, mac), ARP — ip, маршрут — (prefix, source).
 
 Абсолютная позиция поля в hex-панели: `layer.offset * 8 + field.offsetBits`.
 
+Гарантии `decodeFrame`: `ok: false` только если кадр короче 14 байт (нет даже Ethernet); всё, что дальше не разобрать, становится слоем `data` с `error`. Слои идут подряд без пропусков и вместе покрывают весь кадр. Дополнение Ethernet до 60 байт — слой `padding`. ICMP-ошибки (Time Exceeded, Destination Unreachable) разбираются вглубь: исходный IPv4 + ICMP внутри помечены `embedded: true`. `display` — технические подписи на английском, как в Wireshark (`"0x0800 (IPv4)"`, `"Don't fragment: set"`); русское объяснение поля — `NETSIM_I18N_RU[field.descKey]`.
+
+Кодеки отдельных протоколов (для ядра и тестов; приложению обычно хватает `decodeFrame`): `encodeEthernet/decodeEthernet`, `encodeArp/decodeArp`, `encodeIpv4/decodeIpv4`, `encodeIcmp/decodeIcmp`. `encode(fields, payload)` возвращает `Uint8Array | null` (null — недопустимые поля); если не задать `checksum`, `ihl`, `totalLength`, они вычисляются.
+
 ### Тексты
 
-- `packages/netsim/i18n/ru.json` — ключи `reason.<CODE>` (шаблон с параметрами `{vlan}`, `{out}`) и `field.<path>` (описание поля). Тексты интерфейса приложения — у B, в `apps/mobile`.
-- Список кодов причин этапа 0 — экспорт `REASON_CODES` из пакета.
+- `NETSIM_I18N_RU` (файл `packages/netsim/src/i18n/ru.json`) — ключи `reason.<CODE>` (шаблон, параметры по имени: `{ip}`, `{vlan}`; массив — перечислить через запятую) и `field.<path>` (описание поля, появятся с A0.3). Тексты интерфейса приложения — у B, в `apps/mobile`.
+- Список кодов причин этапа 0 — `REASON_CODES`; тест гарантирует, что у каждого кода есть текст и все его параметры передаются.
 
 ### Фикстура
 
-`packages/netsim/fixtures/ping-via-router/` — `topology.json`, `scenario.json`, `trace.json` (формат 6.3). Сначала собирается вручную, потом заменяется золотой трассой из настоящей симуляции **без изменения формата**.
+```ts
+import { fixtures } from "@cryven/netsim";
+const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simulation }>
+```
+Данные — `packages/netsim/src/fixtures/ping-via-router/`: `topology.json`, `scenario.json`, `initial-state.json`, `trace.json` (формат 6.3). Сеть: PC1 — SW1 — R1 — PC2, один ping из 10.0.1.0/24 в 10.0.2.0/24: ARP к шлюзу, эхо-запрос, ARP маршрутизатора к PC2, пересылка с TTL−1, ответ; 30 событий.
+
+С A0.6 `trace.json` и `initial-state.json` — **золотая трасса**: их выдаёт `simulate(topology, scenario)` (тест `packages/netsim/test/golden.test.ts` сверяет побайтно). Фикстура и `simulate` на её входных данных дают одно и то же. При изменении поведения ядра золотая трасса обновляется в том же PR — не завязывайся на конкретные seq и время.
 
 ## 2. REST API (этап 1+)
 
-- Описание — `docs/api/openapi.json`, генерируется из FastAPI и коммитится потоком A при каждом изменении API.
-- B генерирует из него клиент (инструмент — на выбор B).
-- Ошибки: `{"error": {"code": "...", "message": "..."}}`, коды HTTP — по смыслу.
-- Аутентификация: `Authorization: Bearer <access>`, короткий access + refresh (`/auth/refresh`).
+Версия контракта — `1.0.0-draft.1` (поле `info.version`). Пока стоит `draft`, A может менять API без обратной
+совместимости, но каждое изменение — в журнале ниже.
 
-## 3. Контент (этап 1+)
+- Описание — `docs/api/openapi.json`: генерируется из моделей FastAPI (`services/api/app/schemas/`) и коммитится
+  потоком A в том же PR, что меняет API; тест не даёт закоммитить устаревший файл.
+- B генерирует из него клиент (инструмент — на выбор B). Примеры запросов и ответов — `docs/api/examples/*.json`,
+  все проходят схему; контент в них взят из `content/` — для моков до реализации методов.
+- Все пути начинаются с `/v1`. JSON, UTF-8; время — ISO 8601 с часовым поясом (сервер отдаёт UTC).
+- Ошибки: `{"error": {"code": "...", "message": "...", "details": {...}}}`, `details` — не всегда; коды HTTP — по смыслу.
+  `message` — для разработчика, пользователю показывать текст по `code`. Ошибка проверки запроса — 422,
+  `code: "validation_error"`, `details.errors` — список `{loc, msg, type}`.
+- Аутентификация: `Authorization: Bearer <access>`, короткий access + одноразовый refresh (`/v1/auth/refresh`).
+  Токен есть и у гостя (`POST /v1/auth/guest`); вход гостя в аккаунт переносит его прогресс (`merged_guest`).
+- Методы, которые описаны, но ещё не реализованы, помечены `x-status: planned` и `x-task: A1.x` и отвечают 501
+  (`code: "not_implemented"`). Когда задача сделана, пометка снимается.
+- Контент в ответах — тот же JSON, что в `content/`: в схеме это объект с полем `x-ts-type`
+  (например `@cryven/content-schema#Lesson`), тип берётся из пакета, а не из OpenAPI. Ссылки — по строковым id.
+- Тексты контента — отдельно: `GET /v1/i18n/{locale}?since=<версия>` (с `since` — только изменения и `removed`).
+- Все действия ученика (шаги урока, ответы, сценарии, тренажёры, оценки карточек) — события
+  `POST /v1/sync/events`, и онлайн, и из офлайн-очереди. Отдельных методов «записать прогресс» нет.
+  - `client_event_id` (UUID) создаётся на устройстве один раз; повтор того же id — `duplicates`, не ошибка.
+  - Сервер применяет события по `client_ts`; состояние урока — последнее по времени события,
+    завершённый урок обратно не «раззавершается»; XP считает только сервер.
+  - Событие, которое никогда не будет принято (неизвестный тип, время в будущем > 5 мин, нет такого контента или
+    версии), возвращается в `rejected` с кодом; пачка из-за него не отклоняется. Удалить из очереди:
+    `accepted` + `duplicates` + `rejected`. Ошибка формы известного события — 422 на всю пачку (ошибка клиента).
+  - Пачка — не больше 500 событий. Ответ содержит итоговый `progress`.
+- Ответы на вопросы проверяет клиент (`checkAnswer` из `@cryven/content-schema`) и присылает `correct` в событии
+  `quiz.answer`; на этапе 1 вопросы приходят вместе с ответами (`/v1/content/bundle`). Пробный экзамен
+  (этап 3) будет проверяться на сервере отдельным методом.
 
-`packages/content-schema` — типы и функции валидации форматов 6.4 (лаба), 6.5 (урок), вопросов и карточек. Появится до начала работ B над экранами уроков.
+## 3. Контент — формат v1
+
+Пакет: `packages/content-schema`, импорт `@cryven/content-schema`. Внешних зависимостей нет, внутри репозитория пакет зависит только от `@cryven/netsim` (проверка сценариев и разбор кадров). Полные типы — `src/types.ts`; пример данных — `content/` (трек `basics`, урок `arp-basics`, где есть все типы блоков и вопросов). Так же контент будет отдавать API (A1.4).
+
+**Отличие от примера 6.5 в `TZ.md`:** ссылки между сущностями идут по строковым id (`"scenario": "ping-via-router"`, `"questions": ["arp-cache-entries"]`), а не по числовым id из БД (`scenario_id: 3`). Причина: контент живёт в git, а числовые id появляются только при импорте и меняются между базами.
+
+```ts
+interface Lesson { id; title_key; est_minutes; is_free?; status?; objectives: string[] /* "basics:2.1" */; blocks: Block[] }
+
+type Block =
+  | { type: "text"; md_key }                                   // Markdown
+  | { type: "callout"; kind: "simple" | "exam" | "mistake"; md_key } // «Простыми словами» | «Для экзамена» | «Частая ошибка»
+  | { type: "sim"; scenario; mode: "watch" | "guided"; autoplay?: boolean; show?: ("topology"|"ladder"|"inspector"|"tables"|"log")[] }
+  | { type: "packet"; scenario; event_seq: number; highlight?: string[] }  // пути полей FieldInfo.path
+  | { type: "ladder"; scenario; from_seq?: number; to_seq?: number }
+  | { type: "quiz"; questions: string[] }                     // 1–5 id
+  | { type: "trainer"; skill: TrainerSkill; difficulty: 1..5; count: 1..10 } // навыки T1
+  | { type: "cards"; cards: string[] }
+  | { type: "image"; src: "media/….svg"; alt_key; caption_key? };
+
+type Question = (Single | Multi | Match | Order | Input) & {
+  id; track; objective /* "basics:2.1" */; difficulty: 1..5; text_key; explanation_key; source; image?; status?
+};
+// single: options: Choice[], answer: { option }        multi: options, answer: { options: string[] }
+// match:  left, right: Choice[], answer: { pairs: [l, r][] }   order: items, answer: { order: string[] }
+// input:  answer: { kind: "text"|"number"|"ipv4"|"ipv4_cidr"|"mac"; accept: string[] }, placeholder_key?
+interface Choice { id: string /* "a" */; text_key }
+
+interface Track { id; title_key; description_key; vendor; is_free; status; objectives: { code /* "2.5.a" */; title_key; weight_pct? }[];
+                  modules: { id; title_key; is_free; lessons: string[] }[] }
+interface Deck  { id; title_key; track?; cards: { id; front_key; back_key; lesson? }[] }
+interface Term  { id; term_key; definition_key; en_term; tags: string[]; lessons?: string[] }
+interface ScenarioMeta { id; title_key; description_key?; protocols: ("ethernet"|"arp"|"ipv4"|"icmp")[]; kind: "watch"|"guided"; is_free; status? }
+// сценарий = meta + Topology + Scenario (форматы netsim, раздел 1) + золотая трасса
+
+/** Проверка ответа — использовать её, а не писать свою (SPLIT.md, раздел 4, п. 4). */
+function checkAnswer(q: Question, answer: unknown): boolean;
+// single: "a" · multi: ["a","b"] (порядок не важен) · match: [["1","a"], …] · order: ["b","c","d","a"] · input: строка
+function normalizeInput(kind: InputKind, raw: string): string | null;
+// mac: регистр и разделитель любые (02-00-…, 0200.0000.1001); ipv4_cidr: /24 или маска; number: «12,5» = 12.5; text: без учёта регистра и лишних пробелов
+```
+
+- **Тексты** — только ключи. Ключ ведёт в `GET /i18n/{locale}` (в репозитории — `content/i18n/<locale>/`). Тексты блоков — Markdown.
+- **Ссылки в Markdown**: `[ARP](term:arp)` — термин глоссария (по нажатию показать определение), `[текст](lesson:arp-basics)` — переход к уроку. Остальные ссылки — обычные URL.
+- **Версия формата.** Новые типы блоков (`cli`, `diagram`) и вопросов (`cli`, `sim`) появятся в v2. Приложение должно пропускать неизвестный тип блока, а не падать.
+- `checkContent(files, media)` — проверка всего `content/`; нужна потоку A и админке, приложению не нужна.
 
 ## Журнал изменений
 
 | Версия | Дата | Что |
 |---|---|---|
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
+| v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
+| v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
+| REST 1.0.0-draft.1 | 2026-12-18 | A1.2/A1.3: первая версия контракта REST v1 — `docs/api/openapi.json` и `docs/api/examples/`; реализован только `/v1/health`, остальное `x-status: planned` (501). Оценки карточек — событием `card.review` вместо отдельного `/cards/review` |
+| v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |
+| v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

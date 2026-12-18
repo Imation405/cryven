@@ -23,6 +23,7 @@
 | `packages/content-schema` | A | только читает |
 | `services/api` | A | только читает |
 | `apps/admin` | A | — |
+| `apps/playground` — песочница ядра: веб-просмотр трасс netsim для разработки и проверки (не продуктовое приложение) | A | только читает; можно смотреть, как A понимает контракт |
 | `content/scenarios`, `content/labs`, `content/topologies` | A | — |
 | `docs/CONTRACTS.md`, `docs/api/` | A | предлагает изменения через issue |
 | `apps/mobile` | B | только читает |

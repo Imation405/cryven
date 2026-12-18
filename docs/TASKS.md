@@ -55,7 +55,7 @@ check(task: Task, userAnswer: unknown): {
 
 ---
 
-## T3. Кодеки протоколов: Ethernet II, ARP, IPv4, ICMP 🟢 (поток A, этап 0 — задача A0.3)
+## T3. Кодеки протоколов: Ethernet II, ARP, IPv4, ICMP ✅ (поток A, этап 0 — задача A0.3)
 **Пакет:** `packages/netsim/src/codecs` · **ТЗ:** 3.4, 6.3
 
 Интерфейс (общий для всех кодеков):

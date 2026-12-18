@@ -1,0 +1,43 @@
+{
+  "configs": {
+    "pc1": {
+      "ip": "10.0.1.10/24",
+      "gw": "10.0.1.1"
+    },
+    "pc2": {
+      "ip": "10.0.2.20/24",
+      "gw": "10.0.2.1"
+    },
+    "r1": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.1.1 255.255.255.0",
+        " no shutdown",
+        "interface Gi0/1",
+        " ip address 10.0.2.1 255.255.255.0",
+        " no shutdown"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "at": 0,
+      "device": "pc1",
+      "do": "ping",
+      "args": {
+        "dst": "10.0.2.20",
+        "count": 1
+      }
+    }
+  ],
+  "focus": [
+    "arp",
+    "icmp"
+  ],
+  "narration": [
+    {
+      "on_reason": "ARP_CACHE_MISS",
+      "text_key": "scn.ping-via-router.why-arp"
+    }
+  ]
+}
