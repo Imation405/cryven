@@ -10,6 +10,16 @@
       "android",
       "web"
     ],
+    "ios": {
+      "bundleIdentifier": "com.dejaswyf.cryven",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.dejaswyf.cryven"
+    },
     "web": {
       "output": "single"
     },
