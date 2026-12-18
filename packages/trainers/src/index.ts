@@ -1,4 +1,4 @@
-// Тренажёры (ТЗ 3.10): генераторы и проверка задач. T1 — подсети IPv4; T2 (IPv6) — позже.
+// Тренажёры (ТЗ 3.10): генераторы и проверка задач. T1 — подсети IPv4, T2 — IPv6.
 // Контракт — docs/CONTRACTS.md, раздел 4.
 
 import ru from "./i18n/ru.json";
@@ -9,7 +9,7 @@ export { SKILLS, generate } from "./generate";
 export { check } from "./check";
 
 /** Версия генераторов: в пределах одной версии (skill, difficulty, seed) дают одну и ту же задачу. */
-export const TRAINERS_VERSION = "1.0.0";
+export const TRAINERS_VERSION = "1.1.0";
 
 /** Тексты условий (`trainer.<skill>.…`) и шагов решения (`trainer.step.…`) на русском. */
 export const TRAINERS_I18N_RU: Readonly<Record<string, string>> = ru;

@@ -3,7 +3,9 @@
 // разделители тысяч, 0x/h у шестнадцатеричных, 0b и пробелы в двоичных.
 // null — ввод не распознан как значение нужного вида.
 
+import { normalizeInput } from "@cryven/content-schema";
 import { prefixOf } from "./ipv4";
+import { parseIpv6 } from "./ipv6";
 
 function text(raw: unknown): string | null {
   if (typeof raw === "number") return Number.isFinite(raw) ? String(raw) : null;
@@ -96,4 +98,31 @@ export function readCidrList(raw: unknown, ids: readonly string[]): { addr: numb
   if (items.length !== ids.length) return null;
   const out = items.map(readCidr);
   return out.every((x) => x !== null) ? (out as { addr: number; prefix: number }[]) : null;
+}
+
+/** IPv6 в любой верной записи; text — как ввёл пользователь, без пробелов и в нижнем регистре. */
+export function readIpv6(raw: unknown): { h: number[]; text: string } | null {
+  const text = typeof raw === "string" ? raw.replace(/[\s\u200b]+/g, "").toLowerCase() : null;
+  const h = text === null ? null : parseIpv6(text);
+  return h === null ? null : { h, text: text! };
+}
+
+/** "2001:db8::/56" или просто адрес (длина тогда null). */
+export function readIpv6Cidr(raw: unknown): { h: number[]; len: number | null } | null {
+  const m = typeof raw === "string" ? /^([^/]*)(?:\/(\d{1,3}))?$/.exec(raw.replace(/[\s\u200b]+/g, "")) : null;
+  const addr = m ? readIpv6(m[1]) : null;
+  if (!m || !addr) return null;
+  const len = m[2] === undefined ? null : Number(m[2]);
+  return len !== null && len > 128 ? null : { h: addr.h, len };
+}
+
+/** MAC в любой из записей: 00:50:…, 00-50-…, 0050.7966.6801, 005079666801 → "00:50:79:66:68:01". */
+export function readMac(raw: unknown): string | null {
+  return typeof raw === "string" ? normalizeInput("mac", raw) : null;
+}
+
+/** id варианта ответа без учёта регистра и пробелов по краям; null — такого варианта нет. */
+export function readChoice(raw: unknown, ids: readonly string[]): string | null {
+  const s = text(raw)?.toLowerCase();
+  return s !== undefined && ids.includes(s) ? s : null;
 }

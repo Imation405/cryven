@@ -1,5 +1,8 @@
 import { maskOf } from "./ipv4";
-import { readBin, readCidr, readCidrList, readHex, readInt, readIpv4, readPrefix, readRange } from "./input";
+import {
+  readBin, readChoice, readCidr, readCidrList, readHex, readInt, readIpv4, readIpv6, readIpv6Cidr, readMac, readPrefix, readRange,
+} from "./input";
+import { compress, parseIpv6, sameHextets } from "./ipv6";
 import type { AnswerSpec, CheckResult, Task } from "./types";
 
 type Verdict = boolean | null; // null — ввод не распознан
@@ -40,6 +43,22 @@ function judge(spec: AnswerSpec, answer: unknown): Verdict {
       return got === null ? null : got.first === readIpv4(spec.value.first) && got.last === readIpv4(spec.value.last);
     }
     case "vlsm": return judgeVlsm(spec, answer);
+    case "ipv6": {
+      const got = readIpv6(answer);
+      if (got === null) return null;
+      if (!sameHextets(got.h, parseIpv6(spec.value)!)) return false;
+      // Значение верное; для сжатия и развёртывания важна ещё и запись.
+      if (spec.form === "compressed") return got.text === compress(got.h);
+      if (spec.form === "full") return /^[0-9a-f]{4}(?::[0-9a-f]{4}){7}$/.test(got.text);
+      return true;
+    }
+    case "ipv6_cidr": {
+      const got = readIpv6Cidr(answer);
+      const [addr, len] = spec.value.split("/");
+      return got === null ? null : sameHextets(got.h, parseIpv6(addr!)!) && (got.len === null || got.len === Number(len));
+    }
+    case "mac": return eq(readMac(answer), spec.value);
+    case "choice": return eq(readChoice(answer, spec.options.map((o) => o.id)), spec.value);
   }
 }
 

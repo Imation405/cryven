@@ -19,6 +19,10 @@ export type AnswerSpec =
   | { kind: "prefix"; value: number } // принимает и маску
   | { kind: "cidr"; value: string } // "10.0.0.64/26"; принимает и маску вместо префикса
   | { kind: "range"; value: { first: string; last: string } }
+  | { kind: "ipv6"; form: "compressed" | "full" | "any"; value: string } // см. CONTRACTS.md, раздел 4
+  | { kind: "ipv6_cidr"; value: string } // "2001:db8:acad:1200::/56"; длину можно не писать
+  | { kind: "mac"; value: string } // "00:50:79:66:68:01"; принимаются и 00-50-…, 0050.7966.6801
+  | { kind: "choice"; options: { id: string; label: Message }[]; value: string } // ответ — id варианта
   | {
       kind: "vlsm";
       network: string;

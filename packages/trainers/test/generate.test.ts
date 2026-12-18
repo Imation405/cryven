@@ -41,6 +41,9 @@ describe("generate", () => {
       value: { A: "105.169.11.0/26", B: "105.169.11.64/30", C: "105.169.10.0/24", D: "105.169.8.0/23" },
     });
     expect(generate("summarize", 5, 7).answer.value).toBe("23.0.0.0/9");
+    expect(generate("ipv6_compress", 1, 7).answer.value).toBe("2001:db8:2c3a::");
+    expect(generate("ipv6_eui64", 1, 7).answer.value).toBe("fe80::230:ebff:fe64:62a0");
+    expect(generate("ipv6_prefix", 5, 7).answer.value).toBe("2f3e:78df:0:d580::/57");
   });
 
   it("неверные аргументы — RangeError", () => {
@@ -53,7 +56,9 @@ describe("generate", () => {
 
 describe("тексты", () => {
   const messages: Message[] = SKILLS.flatMap((skill) =>
-    LEVELS.flatMap((d) => Array.from({ length: 60 }, (_, s) => generate(skill, d, s))).flatMap((t) => [t.prompt, ...t.solution]),
+    LEVELS.flatMap((d) => Array.from({ length: 60 }, (_, s) => generate(skill, d, s))).flatMap((t) => [
+      t.prompt, ...t.solution, ...(t.answer.kind === "choice" ? t.answer.options.map((o) => o.label) : []),
+    ]),
   );
 
   it("у каждого ключа есть текст, все параметры шаблона переданы", () => {

@@ -28,6 +28,7 @@ from .schemas.sync import (
 TRAINER_SKILLS = frozenset({
     "bin_dec", "ipv4_network", "ipv4_broadcast", "ipv4_host_range", "ipv4_host_count",
     "mask_prefix", "wildcard", "subnet_split", "vlsm", "summarize",
+    "ipv6_compress", "ipv6_type", "ipv6_eui64", "ipv6_prefix",
 })
 FUTURE_SKEW = timedelta(minutes=5)
 KnownEvent = LessonProgressEvent | LessonCompleteEvent | QuizAnswerEvent | ScenarioViewEvent | TrainerSessionEvent | CardReviewEvent

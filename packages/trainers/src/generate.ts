@@ -2,6 +2,7 @@ import { TRAINER_SKILLS } from "@cryven/content-schema";
 import { fnv1a, Rng } from "./rng";
 import { ipv4Broadcast, ipv4HostCount, ipv4HostRange, ipv4Network, maskPrefix, wildcard } from "./skills/addressing";
 import { binDec } from "./skills/bin-dec";
+import { ipv6Compress, ipv6Eui64, ipv6Prefix, ipv6Type } from "./skills/ipv6";
 
 import { subnetSplit, summarize, vlsm } from "./skills/subnetting";
 import type { Difficulty, Generated, Skill, Task } from "./types";
@@ -19,6 +20,10 @@ const GENERATORS: Record<Skill, (rng: Rng, d: Difficulty) => Generated> = {
   subnet_split: subnetSplit,
   vlsm,
   summarize,
+  ipv6_compress: ipv6Compress,
+  ipv6_type: ipv6Type,
+  ipv6_eui64: ipv6Eui64,
+  ipv6_prefix: ipv6Prefix,
 };
 
 /**
