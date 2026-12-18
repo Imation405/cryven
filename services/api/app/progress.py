@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import gamification as gm
 from . import security
+from .cards import apply_review
 from .content_store import Snapshot
 from .models import ContentVersion, LearningEvent, LessonProgress, QuizAnswer, ScenarioView, TrainerSession, UserAccount, XpEvent
 from .schemas.progress import LessonState, ProgressSummary, ScenarioState, Streak, TrainerStat
@@ -137,8 +138,8 @@ def apply(db: Session, user: UserAccount, ev: KnownEvent) -> None:
             db.add(TrainerSession(user_id=user.id, skill=p.skill, mode=p.mode, correct=p.correct, total=p.total,
                                   duration_s=p.duration_s, created_at=ts))
             gm.award_capped(db, user, "trainer", eid, p.correct, ts)
-        case CardReviewEvent():
-            pass  # только журнал; расписание FSRS и XP за карточки — A1.7 (применит журнал)
+        case CardReviewEvent(payload=p):
+            apply_review(db, user, p.card, p.rating, ts, ev.client_event_id)
     db.flush()
 
 

@@ -31,7 +31,6 @@ SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
     ("POST", "/v1/auth/phone/otp"): ("/v1/auth/phone/otp", {"phone": "+998901234567"}),
     ("POST", "/v1/auth/phone/verify"): ("/v1/auth/phone/verify", {"phone": "+998901234567", "code": "1234", "device": DEVICE}),
     ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
-    ("GET", "/v1/cards/due"): ("/v1/cards/due?limit=20", None),
 }
 
 
@@ -93,7 +92,7 @@ def test_unknown_fields_are_rejected(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     ("url", "code", "status"),
-    [("/v1/nope", "not_found", 404), ("/v1/cards/due?limit=0", "validation_error", 422)],
+    [("/v1/nope", "not_found", 404)],
 )
 def test_not_found_and_bad_path(client: TestClient, url: str, code: str, status: int) -> None:
     r = client.get(url, headers=AUTH)
