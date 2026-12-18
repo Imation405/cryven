@@ -8,5 +8,6 @@ build/
 !.env.example
 __pycache__/
 .venv/
+*.egg-info/
 .DS_Store
 coverage/

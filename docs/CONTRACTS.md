@@ -128,10 +128,36 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 
 ## 2. REST API (этап 1+)
 
-- Описание — `docs/api/openapi.json`, генерируется из FastAPI и коммитится потоком A при каждом изменении API.
-- B генерирует из него клиент (инструмент — на выбор B).
-- Ошибки: `{"error": {"code": "...", "message": "..."}}`, коды HTTP — по смыслу.
-- Аутентификация: `Authorization: Bearer <access>`, короткий access + refresh (`/auth/refresh`).
+Версия контракта — `1.0.0-draft.1` (поле `info.version`). Пока стоит `draft`, A может менять API без обратной
+совместимости, но каждое изменение — в журнале ниже.
+
+- Описание — `docs/api/openapi.json`: генерируется из моделей FastAPI (`services/api/app/schemas/`) и коммитится
+  потоком A в том же PR, что меняет API; тест не даёт закоммитить устаревший файл.
+- B генерирует из него клиент (инструмент — на выбор B). Примеры запросов и ответов — `docs/api/examples/*.json`,
+  все проходят схему; контент в них взят из `content/` — для моков до реализации методов.
+- Все пути начинаются с `/v1`. JSON, UTF-8; время — ISO 8601 с часовым поясом (сервер отдаёт UTC).
+- Ошибки: `{"error": {"code": "...", "message": "...", "details": {...}}}`, `details` — не всегда; коды HTTP — по смыслу.
+  `message` — для разработчика, пользователю показывать текст по `code`. Ошибка проверки запроса — 422,
+  `code: "validation_error"`, `details.errors` — список `{loc, msg, type}`.
+- Аутентификация: `Authorization: Bearer <access>`, короткий access + одноразовый refresh (`/v1/auth/refresh`).
+  Токен есть и у гостя (`POST /v1/auth/guest`); вход гостя в аккаунт переносит его прогресс (`merged_guest`).
+- Методы, которые описаны, но ещё не реализованы, помечены `x-status: planned` и `x-task: A1.x` и отвечают 501
+  (`code: "not_implemented"`). Когда задача сделана, пометка снимается.
+- Контент в ответах — тот же JSON, что в `content/`: в схеме это объект с полем `x-ts-type`
+  (например `@cryven/content-schema#Lesson`), тип берётся из пакета, а не из OpenAPI. Ссылки — по строковым id.
+- Тексты контента — отдельно: `GET /v1/i18n/{locale}?since=<версия>` (с `since` — только изменения и `removed`).
+- Все действия ученика (шаги урока, ответы, сценарии, тренажёры, оценки карточек) — события
+  `POST /v1/sync/events`, и онлайн, и из офлайн-очереди. Отдельных методов «записать прогресс» нет.
+  - `client_event_id` (UUID) создаётся на устройстве один раз; повтор того же id — `duplicates`, не ошибка.
+  - Сервер применяет события по `client_ts`; состояние урока — последнее по времени события,
+    завершённый урок обратно не «раззавершается»; XP считает только сервер.
+  - Событие, которое никогда не будет принято (неизвестный тип, время в будущем > 5 мин, нет такого контента или
+    версии), возвращается в `rejected` с кодом; пачка из-за него не отклоняется. Удалить из очереди:
+    `accepted` + `duplicates` + `rejected`. Ошибка формы известного события — 422 на всю пачку (ошибка клиента).
+  - Пачка — не больше 500 событий. Ответ содержит итоговый `progress`.
+- Ответы на вопросы проверяет клиент (`checkAnswer` из `@cryven/content-schema`) и присылает `correct` в событии
+  `quiz.answer`; на этапе 1 вопросы приходят вместе с ответами (`/v1/content/bundle`). Пробный экзамен
+  (этап 3) будет проверяться на сервере отдельным методом.
 
 ## 3. Контент — формат v1
 
@@ -187,5 +213,6 @@ function normalizeInput(kind: InputKind, raw: string): string | null;
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |
+| REST 1.0.0-draft.1 | 2026-12-18 | A1.2/A1.3: первая версия контракта REST v1 — `docs/api/openapi.json` и `docs/api/examples/`; реализован только `/v1/health`, остальное `x-status: planned` (501). Оценки карточек — событием `card.review` вместо отдельного `/cards/review` |
 | v0 | 2026-12-17 | A0.4–A0.6: `simulate` реализован; пара по `txId` — out → in **или out → drop**; `LINK_DOWN` без `txId`; новые коды причин `PING_TIMEOUT`, `ARP_NO_REPLY`, `ICMP_TIME_EXCEEDED_SENT/RECEIVED`, `ICMP_UNREACHABLE_SENT/RECEIVED`, `ICMP_IGNORED`, `HOST_NO_FORWARD`, `PROTO_UNSUPPORTED`; у `RT_TTL_EXPIRED` параметры `{src, ttl}`; `networkStateToJson`, `TIMING`, `DEFAULT_MAX_EVENTS`; фикстура заменена золотой трассой (30 событий, формат тот же) |
 | v0 | 2026-12-17 | Реализация A0.2: `kind` = frame/decision/action (вместо frame/table/timer), `simulationFromTrace`, `parseTrace`, `parseNetworkState`, `NETSIM_I18N_RU`, `fixtures.pingViaRouter()`; кадры без FCS и дополнения |

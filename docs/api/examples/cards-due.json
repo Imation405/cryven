@@ -1,0 +1,23 @@
+{
+  "due": [
+    {
+      "card": "arp-purpose",
+      "state": "review",
+      "due_at": "2026-12-18T00:00:00Z",
+      "stability": 4.2,
+      "difficulty": 5.1,
+      "lapses": 0,
+      "last_review_at": "2026-12-14T09:00:00Z"
+    },
+    {
+      "card": "arp-request-broadcast",
+      "state": "new",
+      "due_at": null,
+      "stability": null,
+      "difficulty": null,
+      "lapses": 0,
+      "last_review_at": null
+    }
+  ],
+  "new_available": 10
+}

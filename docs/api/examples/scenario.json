@@ -1,0 +1,161 @@
+{
+  "meta": {
+    "id": "ping-via-router",
+    "title_key": "scn.ping-via-router.title",
+    "description_key": "scn.ping-via-router.description",
+    "protocols": [
+      "ethernet",
+      "arp",
+      "ipv4",
+      "icmp"
+    ],
+    "kind": "watch",
+    "is_free": true
+  },
+  "topology": {
+    "devices": [
+      {
+        "id": "pc1",
+        "type": "host",
+        "name": "PC1",
+        "pos": [
+          80,
+          300
+        ],
+        "ifaces": [
+          {
+            "id": "eth0",
+            "mac": "00:50:79:66:68:01"
+          }
+        ]
+      },
+      {
+        "id": "sw1",
+        "type": "switch_l2",
+        "name": "SW1",
+        "pos": [
+          260,
+          300
+        ],
+        "ifaces": [
+          {
+            "id": "Gi0/1"
+          },
+          {
+            "id": "Gi0/2"
+          }
+        ]
+      },
+      {
+        "id": "r1",
+        "type": "router",
+        "name": "R1",
+        "pos": [
+          440,
+          300
+        ],
+        "ifaces": [
+          {
+            "id": "Gi0/0",
+            "mac": "02:00:00:00:10:01"
+          },
+          {
+            "id": "Gi0/1",
+            "mac": "02:00:00:00:10:02"
+          }
+        ]
+      },
+      {
+        "id": "pc2",
+        "type": "host",
+        "name": "PC2",
+        "pos": [
+          620,
+          300
+        ],
+        "ifaces": [
+          {
+            "id": "eth0",
+            "mac": "00:50:79:66:68:02"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "a": [
+          "pc1",
+          "eth0"
+        ],
+        "b": [
+          "sw1",
+          "Gi0/1"
+        ]
+      },
+      {
+        "a": [
+          "sw1",
+          "Gi0/2"
+        ],
+        "b": [
+          "r1",
+          "Gi0/0"
+        ]
+      },
+      {
+        "a": [
+          "r1",
+          "Gi0/1"
+        ],
+        "b": [
+          "pc2",
+          "eth0"
+        ]
+      }
+    ]
+  },
+  "scenario": {
+    "configs": {
+      "pc1": {
+        "ip": "10.0.1.10/24",
+        "gw": "10.0.1.1"
+      },
+      "pc2": {
+        "ip": "10.0.2.20/24",
+        "gw": "10.0.2.1"
+      },
+      "r1": {
+        "cli": [
+          "interface Gi0/0",
+          " ip address 10.0.1.1 255.255.255.0",
+          " no shutdown",
+          "interface Gi0/1",
+          " ip address 10.0.2.1 255.255.255.0",
+          " no shutdown"
+        ]
+      }
+    },
+    "actions": [
+      {
+        "at": 0,
+        "device": "pc1",
+        "do": "ping",
+        "args": {
+          "dst": "10.0.2.20",
+          "count": 1
+        }
+      }
+    ],
+    "focus": [
+      "arp",
+      "icmp"
+    ],
+    "narration": [
+      {
+        "on_reason": "ARP_CACHE_MISS",
+        "text_key": "scn.ping-via-router.why-arp"
+      }
+    ]
+  },
+  "version": 1
+}

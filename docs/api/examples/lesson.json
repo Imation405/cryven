@@ -1,0 +1,94 @@
+{
+  "lesson": {
+    "id": "arp-basics",
+    "title_key": "les.arp-basics.title",
+    "est_minutes": 8,
+    "objectives": [
+      "basics:2.1",
+      "basics:2.2"
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "md_key": "les.arp-basics.intro"
+      },
+      {
+        "type": "sim",
+        "scenario": "ping-via-router",
+        "mode": "watch",
+        "autoplay": false,
+        "show": [
+          "topology",
+          "ladder"
+        ]
+      },
+      {
+        "type": "packet",
+        "scenario": "ping-via-router",
+        "event_seq": 3,
+        "highlight": [
+          "eth.dst",
+          "arp.opcode",
+          "arp.target_ip",
+          "arp.target_mac"
+        ]
+      },
+      {
+        "type": "callout",
+        "kind": "simple",
+        "md_key": "les.arp-basics.simple"
+      },
+      {
+        "type": "ladder",
+        "scenario": "ping-via-router",
+        "from_seq": 3,
+        "to_seq": 10
+      },
+      {
+        "type": "text",
+        "md_key": "les.arp-basics.gateway"
+      },
+      {
+        "type": "image",
+        "src": "media/arp/request-reply.svg",
+        "alt_key": "les.arp-basics.img.alt",
+        "caption_key": "les.arp-basics.img.caption"
+      },
+      {
+        "type": "callout",
+        "kind": "exam",
+        "md_key": "les.arp-basics.exam"
+      },
+      {
+        "type": "callout",
+        "kind": "mistake",
+        "md_key": "les.arp-basics.mistake"
+      },
+      {
+        "type": "trainer",
+        "skill": "ipv4_network",
+        "difficulty": 1,
+        "count": 3
+      },
+      {
+        "type": "cards",
+        "cards": [
+          "arp-purpose",
+          "arp-request-broadcast",
+          "default-gateway-role"
+        ]
+      },
+      {
+        "type": "quiz",
+        "questions": [
+          "arp-request-destination",
+          "arp-cache-entries",
+          "arp-request-fields",
+          "arp-first-ping-steps",
+          "arp-frame-to-gateway"
+        ]
+      }
+    ]
+  },
+  "version": 1
+}

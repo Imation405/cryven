@@ -1,0 +1,16 @@
+"""Настройки только из переменных окружения (ТЗ 4: секреты не в репозитории)."""
+
+import os
+from dataclasses import dataclass
+
+API_VERSION = "1.0.0-draft.1"
+
+
+@dataclass(frozen=True)
+class Settings:
+    # postgresql+psycopg://USER@/cryven_dev?host=/var/run/postgresql — пример в .env.example
+    database_url: str | None
+
+
+def get_settings() -> Settings:
+    return Settings(database_url=os.environ.get("CRYVEN_DATABASE_URL") or None)
