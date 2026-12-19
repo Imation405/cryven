@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 
 OWNER = "imation405"
-STREAMS = {"jrikhsiev": "a", OWNER: "b"}
+STREAMS = {"jamoliddinrikhsiyev": "a", OWNER: "b"}
 PREFIXES = {
     "a": ("packages/", "services/api/", "apps/admin/", "apps/playground/",
           "content/scenarios/", "content/labs/", "content/topologies/", "docs/api/"),
