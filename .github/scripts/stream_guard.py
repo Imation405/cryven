@@ -68,18 +68,25 @@ def pages(path):
     raise RuntimeError("Pagination limit reached; refusing partial evidence")
 
 
-def main():
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as source:
-        event = json.load(source)
-    number = event.get("number")
+def event_pr_numbers(event, root):
     if "issue" in event:
         if "pull_request" not in event["issue"]:
-            return
-        number = event["issue"]["number"]
-    repo = os.environ["GITHUB_REPOSITORY"]
-    if repo.lower() != "imation405/cryven":
-        raise RuntimeError("Unexpected repository")
-    root = "/repos/" + repo
+            return []
+        return [event["issue"]["number"]]
+    if "workflow_run" in event:
+        run = event["workflow_run"]
+        if run.get("event") != "pull_request":
+            return []
+        sha = run["head_sha"]
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise RuntimeError("Unexpected signal SHA")
+        # GitHub can omit pull_requests for forks: resolve associations via API.
+        prs = run.get("pull_requests") or pages(root + "/commits/" + sha + "/pulls")
+        return sorted({p["number"] for p in prs})
+    raise RuntimeError("Unsupported event")
+
+
+def check_pr(root, repo, number):
     pr = api("GET", root + "/pulls/" + str(number))
     if pr["state"] != "open" or pr["base"]["ref"] != "main":
         return
@@ -107,10 +114,21 @@ def main():
         status("success" if passed else "failure", reason)
         print(reason)
         if not passed:
-            print("Owner can approve this head or comment: /cryven-allow-cross-stream " + sha)
+            print("Owner can comment: /cryven-allow-cross-stream " + sha)
     except Exception:
         status("error", "Could not verify complete PR evidence; rerun required")
         raise
+
+
+def main():
+    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as source:
+        event = json.load(source)
+    repo = os.environ["GITHUB_REPOSITORY"]
+    if repo.lower() != "imation405/cryven":
+        raise RuntimeError("Unexpected repository")
+    root = "/repos/" + repo
+    for number in event_pr_numbers(event, root):
+        check_pr(root, repo, number)
 
 
 if __name__ == "__main__":

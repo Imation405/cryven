@@ -1,5 +1,6 @@
 import unittest
-from stream_guard import evaluate
+from unittest.mock import patch
+from stream_guard import evaluate, event_pr_numbers
 
 SHA = "a" * 40
 
@@ -50,6 +51,25 @@ class StreamGuardTests(unittest.TestCase):
     def test_new_commit_invalidates_exception(self):
         c = {"user": {"login": "Imation405"}, "body": "/cryven-allow-cross-stream " + SHA}
         self.assertFalse(self.check("jamoliddinrikhsiyev", ["apps/mobile/a"], [c], sha="b" * 40))
+
+    def test_issue_comment_routes_only_pull_requests(self):
+        self.assertEqual(event_pr_numbers({"issue": {"number": 6}}, "/repos/x"), [])
+        self.assertEqual(event_pr_numbers({"issue": {"number": 6, "pull_request": {}}}, "/repos/x"), [6])
+
+    def test_workflow_signal_routes_pr_numbers_without_executing_payload(self):
+        run = {"event": "pull_request", "head_sha": SHA, "pull_requests": [{"number": 6}]}
+        self.assertEqual(event_pr_numbers({"workflow_run": run}, "/repos/x"), [6])
+        self.assertEqual(event_pr_numbers({"workflow_run": {**run, "event": "push"}}, "/repos/x"), [])
+
+    def test_fork_signal_falls_back_to_associated_prs(self):
+        run = {"event": "pull_request", "head_sha": SHA, "pull_requests": []}
+        with patch("stream_guard.pages", return_value=[{"number": 6}]) as fetch:
+            self.assertEqual(event_pr_numbers({"workflow_run": run}, "/repos/x"), [6])
+            fetch.assert_called_once_with("/repos/x/commits/" + SHA + "/pulls")
+
+    def test_signal_rejects_malformed_sha(self):
+        with self.assertRaises(RuntimeError):
+            event_pr_numbers({"workflow_run": {"event": "pull_request", "head_sha": "bad/path"}}, "/repos/x")
 
 
 
