@@ -1,16 +1,19 @@
 // B0.2: экран симуляции — схема (устройства, линки), точки-кадры по линкам с цветом по протоколу,
 // масштаб и сдвиг жестами. Пакеты движутся на UI-потоке: React не перерисовывается каждый кадр.
+// B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
 import { fixtures } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
 import { buildPlan, PLAYBACK, type Plan, type PlanDevice, type PlanTx } from "./plan";
+import { PlaybackControls } from "./PlaybackControls";
 import { fitToView, legendColors, slotState, type PacketColor } from "./playback";
+import { usePlayback } from "./usePlayback";
 
 const PACKET_R = 7;
 const LABEL_W = 120;
@@ -101,14 +104,20 @@ function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
 
 export function SimulationView({ plan }: { plan: Plan }) {
   const theme = useTheme();
-  const size = useSharedValue({ width: 0, height: 0 });
+  const playback = usePlayback(plan);
+  return (
+    <View style={styles.root}>
+      <Stage plan={plan} clock={playback.clock} />
+      <Legend plan={plan} theme={theme} />
+      <PlaybackControls plan={plan} playback={playback} />
+    </View>
+  );
+}
 
-  // Часы показа: идут по кругу, весь сценарий повторяется.
-  const clock = useSharedValue(0);
-  const duration = plan.durationMs;
-  useFrameCallback((frame) => {
-    clock.value = (clock.value + (frame.timeSincePreviousFrame ?? 0)) % duration;
-  });
+/** Схема с точками-пакетами в момент `clock`; масштаб и сдвиг — жестами. */
+function Stage({ plan, clock }: { plan: Plan; clock: SharedValue<number> }) {
+  const theme = useTheme();
+  const size = useSharedValue({ width: 0, height: 0 });
 
   // Масштаб и сдвиг поверх «вписать схему в холст».
   const zoom = useSharedValue(1);
@@ -156,34 +165,31 @@ export function SimulationView({ plan }: { plan: Plan }) {
   const a11y = t("sim.a11y", { devices: plan.devices.map((d) => d.name).join(", ") });
 
   return (
-    <View style={styles.root}>
-      <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={a11y}>
-        <GestureDetector gesture={gesture}>
-          <View style={styles.fill}>
-            <Canvas style={StyleSheet.absoluteFill} onSize={size}>
-              <Group transform={transform}>
-                {plan.links.map((l, i) => (
-                  <Line key={i} p1={vec(l.ax, l.ay)} p2={vec(l.bx, l.by)} color={theme.sim.link} strokeWidth={3} />
-                ))}
-                {plan.devices.map((d) => <DeviceIcon key={d.id} d={d} sim={theme.sim} />)}
-                {plan.slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} />)}
-              </Group>
-            </Canvas>
-            <Animated.View style={[StyleSheet.absoluteFill, styles.labels, labelsStyle]}>
-              {plan.devices.map((d) => (
-                <Text
-                  key={d.id}
-                  numberOfLines={1}
-                  style={[styles.label, { left: d.x - LABEL_W / 2, top: d.y + LABEL_TOP, color: theme.text }]}
-                >
-                  {d.name}
-                </Text>
+    <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={a11y}>
+      <GestureDetector gesture={gesture}>
+        <View style={styles.fill}>
+          <Canvas style={StyleSheet.absoluteFill} onSize={size}>
+            <Group transform={transform}>
+              {plan.links.map((l, i) => (
+                <Line key={i} p1={vec(l.ax, l.ay)} p2={vec(l.bx, l.by)} color={theme.sim.link} strokeWidth={3} />
               ))}
-            </Animated.View>
-          </View>
-        </GestureDetector>
-      </View>
-      <Legend plan={plan} theme={theme} />
+              {plan.devices.map((d) => <DeviceIcon key={d.id} d={d} sim={theme.sim} />)}
+              {plan.slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} />)}
+            </Group>
+          </Canvas>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.labels, labelsStyle]}>
+            {plan.devices.map((d) => (
+              <Text
+                key={d.id}
+                numberOfLines={1}
+                style={[styles.label, { left: d.x - LABEL_W / 2, top: d.y + LABEL_TOP, color: theme.text }]}
+              >
+                {d.name}
+              </Text>
+            ))}
+          </Animated.View>
+        </View>
+      </GestureDetector>
     </View>
   );
 }

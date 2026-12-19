@@ -151,6 +151,26 @@ describe("buildPlan на фикстуре ping-via-router", () => {
     expect(plan.durationMs).toBeCloseTo(lastEventMs + PLAYBACK.holdMs, 6);
   });
 
+  it("события: все по порядку, время показа не убывает, у одного момента — одно время, имена устройств", () => {
+    expect(plan.events.map((e) => e.seq)).toEqual(simulation.events.map((e) => e.seq));
+    const names = new Map(simulation.topology.devices.map((d) => [d.id, d.name]));
+    plan.events.forEach((e, i) => {
+      const src = simulation.events[i]!;
+      expect([e.tUs, e.reason, e.device]).toEqual([src.tUs, src.reason, names.get(src.device)]);
+      const prev = plan.events[i - 1];
+      if (!prev) return;
+      if (prev.tUs === e.tUs) expect(e.ms).toBe(prev.ms);
+      else expect(e.ms).toBeGreaterThan(prev.ms);
+    });
+    // Отправка и приход кадра — те же моменты, что начало и конец его передачи.
+    for (const tx of plan.txs) {
+      const at = plan.events.filter((e) => simulation.events[e.seq]!.txId === tx.txId).map((e) => e.ms);
+      expect(at).toEqual([tx.startMs, tx.endMs]);
+    }
+    expect(plan.events[0]!.ms).toBe(PLAYBACK.leadInMs);
+    expect(plan.events.at(-1)!.ms).toBeCloseTo(plan.durationMs - PLAYBACK.holdMs, 6);
+  });
+
   it("границы схемы — по устройствам", () => {
     const xs = plan.devices.map((d) => d.x);
     const ys = plan.devices.map((d) => d.y);
@@ -200,6 +220,8 @@ describe("buildPlan — крайние случаи", () => {
       { tUs: 400, device: "b", dir: "internal", kind: "decision" },
     ]));
     expect(plan.txs.map((t) => t.txId)).toEqual([3]);
+    // События остаются все; у неизвестного устройства вместо имени — id.
+    expect(plan.events.map((e) => e.device)).toEqual(["A", "B", "A", "ghost", "A", "B", "B"]);
   });
 
   it("решения и действия без кадра не дают передач; пустая трасса — только паузы", () => {

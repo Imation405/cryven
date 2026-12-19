@@ -1,7 +1,7 @@
 // B0.2: «план показа» симуляции — из готовой трассы netsim получаем, что и когда рисовать.
 // Чистые функции без React: считаются один раз на трассу, а кадр за кадром работает playback.ts.
 
-import { decodeFrame, type DeviceType, type Simulation, type TraceEvent } from "@cryven/netsim";
+import { decodeFrame, type DeviceType, type Reason, type Simulation, type TraceEvent } from "@cryven/netsim";
 
 /** Цвет пакета на схеме — по верхнему протоколу кадра. */
 export type PacketProtocol = "arp" | "icmp" | "ipv4" | "ethernet" | "unknown";
@@ -41,6 +41,17 @@ export interface PlanTx {
   dropped: boolean;
 }
 
+/** Событие трассы на шкале показа: к нему шагают кнопки и перемотка. */
+export interface PlanEvent {
+  seq: number;
+  tUs: number;
+  /** Время показа, мс. */
+  ms: number;
+  /** Имя устройства для подписи (из топологии; нет устройства — его id). */
+  device: string;
+  reason: Reason;
+}
+
 export interface PlanBounds {
   minX: number;
   minY: number;
@@ -55,6 +66,8 @@ export interface Plan {
   txs: PlanTx[];
   /** Дорожки: передачи внутри одной не пересекаются по времени показа — одна точка на дорожку. */
   slots: PlanTx[][];
+  /** Все события трассы по порядку seq; время показа не убывает. */
+  events: PlanEvent[];
   /** Длина всего проигрывания, мс (с паузой в начале и в конце). */
   durationMs: number;
   bounds: PlanBounds;
@@ -226,5 +239,13 @@ export function buildPlan(simulation: Simulation, timing: PlaybackTiming = PLAYB
     ? { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
     : { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 
-  return { devices, links, txs, slots: assignSlots(txs, timing), durationMs: warp.endMs, bounds };
+  const events: PlanEvent[] = simulation.events.map((e) => ({
+    seq: e.seq,
+    tUs: e.tUs,
+    ms: warp.toMs(e.tUs),
+    device: byId.get(e.device)?.name ?? e.device,
+    reason: e.reason,
+  }));
+
+  return { devices, links, txs, slots: assignSlots(txs, timing), events, durationMs: warp.endMs, bounds };
 }
