@@ -3,7 +3,7 @@
 FastAPI + PostgreSQL + Alembic. Контракт REST v1 описан моделями в `app/schemas/`, а `docs/api/openapi.json`
 генерируется из кода. Правила API — `docs/CONTRACTS.md`, раздел 2.
 
-Сейчас это каркас: работает `GET /v1/health`, остальные методы описаны в контракте и отвечают 501
+Работают `GET /v1/health` и методы контента (A1.4). Остальные методы описаны в контракте и отвечают 501
 (`x-status: planned`, в `x-task` — задача из `docs/TZ-A-core-server.md`, которая их реализует).
 
 ## Установка
@@ -28,8 +28,9 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 | Что | Команда |
 |---|---|
 | Запуск (документация — `/docs`) | `.venv/bin/uvicorn app.main:app --reload` |
-| Тесты | `.venv/bin/pytest` (без `CRYVEN_TEST_DATABASE_URL` тесты с базой пропускаются) |
+| Тесты | `.venv/bin/pytest` (без `CRYVEN_TEST_DATABASE_URL` тесты с базой пропускаются, без `node` в PATH — сквозной тест content/ → API) |
 | Миграции | `.venv/bin/alembic upgrade head` |
+| Загрузить контент | из корня `npm run content:bundle`, затем здесь `.venv/bin/python -m app.content_import ../../dist/content-bundle.json --drafts` (без `--drafts` — только опубликованное) |
 | Новая миграция | `.venv/bin/alembic revision --autogenerate -m "что изменилось"` |
 | Обновить `docs/api/openapi.json` | `.venv/bin/python -m app.openapi_export` |
 | Обновить `openapi.json` и `docs/api/examples/` | `UPDATE_GOLDEN=1 .venv/bin/pytest` |
@@ -43,7 +44,9 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 app/schemas/   модели запросов и ответов — это и есть контракт
 app/routers/   маршруты /v1/...; planned(...) помечает ещё не реализованные
 app/errors.py  единый формат ошибок {"error": {"code", "message", "details?"}}
-app/models.py  таблицы SQLAlchemy (появляются с A1.4–A1.6)
+app/models.py  таблицы SQLAlchemy: контент (A1.4), дальше — пользователи и прогресс
+app/content_import.py  импорт пакета контента: что видно, версии, тексты
+app/content_store.py   чтение контента для API (текущий релиз держится в памяти)
 migrations/    Alembic; URL базы только из окружения
 tests/         контракт, примеры для B, health, миграции
 ```

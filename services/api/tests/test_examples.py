@@ -55,7 +55,7 @@ EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
     "me": (User, USER),
     "goals": (Goals, {"goal": "ccna", "track": "basics", "exam_date": "2027-06-01", "daily_minutes": 15, "level_estimate": 35}),
     "manifest": (Manifest, {
-        "content_version": "2026-12-18.1", "published_at": "2026-12-18T08:00:00Z",
+        "content_version": "3", "published_at": "2026-12-18T08:00:00Z",
         "tracks": [{"id": "basics", "version": 1}], "lessons": [{"id": "arp-basics", "version": 1}],
         "scenarios": [{"id": "ping-via-router", "version": 1}],
         "questions": [{"id": p.stem, "version": 1} for p in sorted((CONTENT / "questions").rglob("*.json"))],

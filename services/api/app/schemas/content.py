@@ -22,7 +22,7 @@ class ContentRef(Model):
 class Manifest(Model):
     """Что опубликовано. Клиент сравнивает с кешем и докачивает изменившееся."""
 
-    content_version: str = Field(description="Меняется при любой публикации", examples=["2026-12-18.1"])
+    content_version: str = Field(description="Номер релиза контента; меняется при любом изменении, в т.ч. текстов", examples=["12"])
     published_at: datetime
     tracks: list[ContentRef]
     lessons: list[ContentRef]
@@ -74,7 +74,7 @@ class ScenarioResponse(Model):
 class ContentBundle(Model):
     """Весь опубликованный контент одним ответом — для офлайн-кеша."""
 
-    content_version: str
+    content_version: str = Field(examples=["12"])
     tracks: list[dict[str, Any]] = ts_type(f"{CS}#Track[]", "Треки")
     lessons: list[dict[str, Any]] = ts_type(f"{CS}#Lesson[]", "Уроки")
     questions: list[dict[str, Any]] = ts_type(f"{CS}#Question[]", "Вопросы уроков и тестов по модулю (с ответами — проверка на клиенте)")
