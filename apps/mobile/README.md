@@ -41,8 +41,9 @@ npm run typecheck -w @cryven/mobile
 
 ## Сборки и обновления по воздуху (EAS)
 
-Аккаунт Expo — платный, проект ещё не привязан (`eas init` добавит `extra.eas.projectId` и `updates.url` в `app.json`).
-EAS CLI не входит в зависимости — запускать `npx eas-cli@28.5.0 …` из `apps/mobile`.
+Проект привязан к EAS: в `app.json` — `owner`, `extra.eas.projectId` и `updates.url` (сервер обновлений Expo).
+Эти значения не секретные. EAS CLI не входит в зависимости — запускать `npx eas-cli@28.5.0 …` из `apps/mobile`;
+для команд нужен вход в аккаунт-владелец (`eas login` или токен в `EXPO_TOKEN`).
 
 | Профиль (`eas.json`) | Для чего | Канал обновлений |
 |---|---|---|

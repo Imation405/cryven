@@ -25,6 +25,15 @@
     },
     "runtimeVersion": {
       "policy": "fingerprint"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e641f426-eef8-4ce5-a96e-41b6b2f7d2ce"
+      }
+    },
+    "owner": "admin0791",
+    "updates": {
+      "url": "https://u.expo.dev/e641f426-eef8-4ce5-a96e-41b6b2f7d2ce"
     }
   }
 }
