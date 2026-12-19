@@ -1,0 +1,17 @@
+{
+  "id": "eth-padding-bytes",
+  "track": "basics",
+  "type": "input",
+  "objective": "basics:1.1",
+  "difficulty": 3,
+  "text_key": "q.eth-padding-bytes.text",
+  "placeholder_key": "q.eth-padding-bytes.placeholder",
+  "answer": {
+    "kind": "number",
+    "accept": [
+      "18"
+    ]
+  },
+  "explanation_key": "q.eth-padding-bytes.explanation",
+  "source": "IEEE 802.3, раздел 3 (формат кадра MAC); RFC 894"
+}

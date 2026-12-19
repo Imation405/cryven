@@ -37,6 +37,15 @@
   ],
   "modules": [
     {
+      "id": "ethernet-switching",
+      "title_key": "track.basics.mod.ethernet-switching",
+      "is_free": true,
+      "lessons": [
+        "ethernet-frame",
+        "switch-learning"
+      ]
+    },
+    {
       "id": "ip-and-arp",
       "title_key": "track.basics.mod.ip-and-arp",
       "is_free": true,

@@ -1,0 +1,31 @@
+{
+  "id": "sw-learn-source",
+  "track": "basics",
+  "type": "single",
+  "objective": "basics:1.2",
+  "difficulty": 1,
+  "text_key": "q.sw-learn-source.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.sw-learn-source.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.sw-learn-source.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.sw-learn-source.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.sw-learn-source.d"
+    }
+  ],
+  "answer": {
+    "option": "a"
+  },
+  "explanation_key": "q.sw-learn-source.explanation",
+  "source": "IEEE 802.1Q, раздел 8 (процесс обучения)"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "eth-mac-group-bit",
+  "track": "basics",
+  "type": "single",
+  "objective": "basics:1.1",
+  "difficulty": 2,
+  "text_key": "q.eth-mac-group-bit.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.eth-mac-group-bit.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.eth-mac-group-bit.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.eth-mac-group-bit.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.eth-mac-group-bit.d"
+    }
+  ],
+  "answer": {
+    "option": "c"
+  },
+  "explanation_key": "q.eth-mac-group-bit.explanation",
+  "source": "IEEE 802.3, раздел 3; RFC 9542, раздел 2.1.1; RFC 1112, раздел 6.4"
+}

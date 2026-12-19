@@ -5,5 +5,18 @@
   "cards.arp-request-broadcast.front": "На какой MAC-адрес отправляется ARP-запрос и почему?",
   "cards.arp-request-broadcast.back": "На широковещательный ff:ff:ff:ff:ff:ff: MAC-адрес получателя ещё неизвестен, поэтому спрашивают всех. Ответ приходит адресно.",
   "cards.default-gateway-role.front": "Чей MAC-адрес ищет хост по ARP, если получатель в другой сети?",
-  "cards.default-gateway-role.back": "MAC-адрес шлюза по умолчанию: кадр уходит шлюзу, а IP-адрес получателя в пакете не меняется."
+  "cards.default-gateway-role.back": "MAC-адрес шлюза по умолчанию: кадр уходит шлюзу, а IP-адрес получателя в пакете не меняется.",
+  "cards.basics-ethernet.title": "Ethernet и коммутация",
+  "cards.eth-mac-structure.front": "Из чего состоит MAC-адрес?",
+  "cards.eth-mac-structure.back": "48 бит (6 байт): первые 3 байта — OUI производителя, выданный IEEE, последние 3 — номер, который назначил сам производитель.",
+  "cards.eth-frame-fields.front": "Поля кадра Ethernet II по порядку?",
+  "cards.eth-frame-fields.back": "MAC получателя (6 байт) → MAC отправителя (6) → EtherType (2) → данные (46–1500) → FCS (4).",
+  "cards.eth-ethertype-values.front": "Какие протоколы означают EtherType 0x0800, 0x0806 и 0x86DD?",
+  "cards.eth-ethertype-values.back": "0x0800 — IPv4, 0x0806 — ARP, 0x86DD — IPv6.",
+  "cards.sw-learn-by-source.front": "По какому адресу коммутатор заполняет MAC-таблицу?",
+  "cards.sw-learn-by-source.back": "По MAC-адресу отправителя: запоминает, на каком порту его видел. По адресу получателя он выбирает, куда переслать кадр.",
+  "cards.sw-flooding.front": "Какие кадры коммутатор рассылает во все порты VLAN, кроме входящего?",
+  "cards.sw-flooding.back": "Широковещательные, групповые (если не настроено иначе) и адресные с неизвестным получателем.",
+  "cards.sw-aging.front": "Сколько живёт динамическая запись MAC-таблицы?",
+  "cards.sw-aging.back": "По умолчанию 300 секунд с последнего кадра от этого адреса (рекомендация IEEE 802.1D). Каждый новый кадр сбрасывает таймер."
 }

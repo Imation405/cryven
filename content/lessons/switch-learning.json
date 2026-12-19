@@ -1,0 +1,75 @@
+{
+  "id": "switch-learning",
+  "title_key": "les.switch-learning.title",
+  "est_minutes": 8,
+  "objectives": [
+    "basics:1.2"
+  ],
+  "blocks": [
+    {
+      "type": "text",
+      "md_key": "les.switch-learning.intro"
+    },
+    {
+      "type": "text",
+      "md_key": "les.switch-learning.table"
+    },
+    {
+      "type": "callout",
+      "kind": "simple",
+      "md_key": "les.switch-learning.simple"
+    },
+    {
+      "type": "text",
+      "md_key": "les.switch-learning.scenario"
+    },
+    {
+      "type": "sim",
+      "scenario": "ping-via-router",
+      "mode": "watch",
+      "autoplay": false,
+      "show": [
+        "topology",
+        "tables",
+        "log"
+      ]
+    },
+    {
+      "type": "ladder",
+      "scenario": "ping-via-router",
+      "from_seq": 3,
+      "to_seq": 10
+    },
+    {
+      "type": "text",
+      "md_key": "les.switch-learning.aging"
+    },
+    {
+      "type": "callout",
+      "kind": "exam",
+      "md_key": "les.switch-learning.exam"
+    },
+    {
+      "type": "callout",
+      "kind": "mistake",
+      "md_key": "les.switch-learning.mistake"
+    },
+    {
+      "type": "cards",
+      "cards": [
+        "sw-learn-by-source",
+        "sw-flooding",
+        "sw-aging"
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        "sw-learn-source",
+        "sw-flood-cases",
+        "sw-first-arp-order",
+        "sw-aging-default"
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@
         "l2"
       ],
       "lessons": [
+        "ethernet-frame",
         "arp-basics"
       ]
     },
@@ -32,6 +33,10 @@
       "en_term": "Broadcast",
       "tags": [
         "l2"
+      ],
+      "lessons": [
+        "ethernet-frame",
+        "switch-learning"
       ]
     },
     {
@@ -45,6 +50,92 @@
       ],
       "lessons": [
         "arp-basics"
+      ]
+    },
+    {
+      "id": "ethernet-frame",
+      "term_key": "term.ethernet-frame",
+      "definition_key": "term.ethernet-frame.def",
+      "en_term": "Ethernet frame",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "ethernet-frame"
+      ]
+    },
+    {
+      "id": "ethertype",
+      "term_key": "term.ethertype",
+      "definition_key": "term.ethertype.def",
+      "en_term": "EtherType",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "ethernet-frame"
+      ]
+    },
+    {
+      "id": "fcs",
+      "term_key": "term.fcs",
+      "definition_key": "term.fcs.def",
+      "en_term": "Frame Check Sequence",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "ethernet-frame"
+      ]
+    },
+    {
+      "id": "unicast",
+      "term_key": "term.unicast",
+      "definition_key": "term.unicast.def",
+      "en_term": "Unicast",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "ethernet-frame"
+      ]
+    },
+    {
+      "id": "multicast",
+      "term_key": "term.multicast",
+      "definition_key": "term.multicast.def",
+      "en_term": "Multicast",
+      "tags": [
+        "l2"
+      ],
+      "lessons": [
+        "ethernet-frame"
+      ]
+    },
+    {
+      "id": "mac-table",
+      "term_key": "term.mac-table",
+      "definition_key": "term.mac-table.def",
+      "en_term": "MAC address table",
+      "tags": [
+        "l2",
+        "switching"
+      ],
+      "lessons": [
+        "switch-learning"
+      ]
+    },
+    {
+      "id": "flooding",
+      "term_key": "term.flooding",
+      "definition_key": "term.flooding.def",
+      "en_term": "Flooding",
+      "tags": [
+        "l2",
+        "switching"
+      ],
+      "lessons": [
+        "switch-learning"
       ]
     }
   ]

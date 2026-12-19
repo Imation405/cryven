@@ -1,0 +1,83 @@
+{
+  "id": "ethernet-frame",
+  "title_key": "les.ethernet-frame.title",
+  "est_minutes": 8,
+  "objectives": [
+    "basics:1.1"
+  ],
+  "blocks": [
+    {
+      "type": "text",
+      "md_key": "les.ethernet-frame.intro"
+    },
+    {
+      "type": "text",
+      "md_key": "les.ethernet-frame.address"
+    },
+    {
+      "type": "callout",
+      "kind": "simple",
+      "md_key": "les.ethernet-frame.simple"
+    },
+    {
+      "type": "text",
+      "md_key": "les.ethernet-frame.fields"
+    },
+    {
+      "type": "text",
+      "md_key": "les.ethernet-frame.packet"
+    },
+    {
+      "type": "packet",
+      "scenario": "ping-via-router",
+      "event_seq": 11,
+      "highlight": [
+        "eth.dst",
+        "eth.src",
+        "eth.type"
+      ]
+    },
+    {
+      "type": "text",
+      "md_key": "les.ethernet-frame.sim"
+    },
+    {
+      "type": "sim",
+      "scenario": "ping-via-router",
+      "mode": "watch",
+      "autoplay": false,
+      "show": [
+        "topology",
+        "ladder",
+        "inspector"
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "exam",
+      "md_key": "les.ethernet-frame.exam"
+    },
+    {
+      "type": "callout",
+      "kind": "mistake",
+      "md_key": "les.ethernet-frame.mistake"
+    },
+    {
+      "type": "cards",
+      "cards": [
+        "eth-mac-structure",
+        "eth-frame-fields",
+        "eth-ethertype-values"
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        "eth-mac-group-bit",
+        "eth-frame-facts",
+        "eth-ethertype-values",
+        "eth-padding-bytes"
+      ]
+    }
+  ]
+}
