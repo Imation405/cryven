@@ -1,0 +1,37 @@
+name: Stream boundaries
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  statuses: write
+
+concurrency:
+  group: stream-boundaries-${{ github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Always checkout trusted main, NEVER the PR head, merge ref or fork code.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Imation405/cryven
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Test trusted policy
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Check PR boundaries
+        run: python3 .github/scripts/stream_guard.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
