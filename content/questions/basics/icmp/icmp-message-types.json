@@ -1,0 +1,70 @@
+{
+  "id": "icmp-message-types",
+  "track": "basics",
+  "type": "match",
+  "objective": "basics:2.3",
+  "difficulty": 2,
+  "text_key": "q.icmp-message-types.text",
+  "left": [
+    {
+      "id": "1",
+      "text_key": "q.icmp-message-types.l1"
+    },
+    {
+      "id": "2",
+      "text_key": "q.icmp-message-types.l2"
+    },
+    {
+      "id": "3",
+      "text_key": "q.icmp-message-types.l3"
+    },
+    {
+      "id": "4",
+      "text_key": "q.icmp-message-types.l4"
+    }
+  ],
+  "right": [
+    {
+      "id": "a",
+      "text_key": "q.icmp-message-types.ra"
+    },
+    {
+      "id": "b",
+      "text_key": "q.icmp-message-types.rb"
+    },
+    {
+      "id": "c",
+      "text_key": "q.icmp-message-types.rc"
+    },
+    {
+      "id": "d",
+      "text_key": "q.icmp-message-types.rd"
+    },
+    {
+      "id": "e",
+      "text_key": "q.icmp-message-types.re"
+    }
+  ],
+  "answer": {
+    "pairs": [
+      [
+        "1",
+        "a"
+      ],
+      [
+        "2",
+        "b"
+      ],
+      [
+        "3",
+        "c"
+      ],
+      [
+        "4",
+        "d"
+      ]
+    ]
+  },
+  "explanation_key": "q.icmp-message-types.explanation",
+  "source": "RFC 792"
+}

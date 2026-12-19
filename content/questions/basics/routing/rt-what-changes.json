@@ -1,0 +1,39 @@
+{
+  "id": "rt-what-changes",
+  "track": "basics",
+  "type": "multi",
+  "objective": "basics:2.2",
+  "difficulty": 2,
+  "text_key": "q.rt-what-changes.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.rt-what-changes.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.rt-what-changes.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.rt-what-changes.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.rt-what-changes.d"
+    },
+    {
+      "id": "e",
+      "text_key": "q.rt-what-changes.e"
+    }
+  ],
+  "answer": {
+    "options": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  "explanation_key": "q.rt-what-changes.explanation",
+  "source": "RFC 1812, разделы 5.2.1.2 и 5.3.1; RFC 791, раздел 3.1; трасса ping-via-router (события 11 и 20)"
+}

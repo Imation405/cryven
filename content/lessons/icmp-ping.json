@@ -1,0 +1,99 @@
+{
+  "id": "icmp-ping",
+  "title_key": "les.icmp-ping.title",
+  "est_minutes": 8,
+  "objectives": [
+    "basics:2.3"
+  ],
+  "blocks": [
+    {
+      "type": "text",
+      "md_key": "les.icmp-ping.intro"
+    },
+    {
+      "type": "sim",
+      "scenario": "ping-via-router",
+      "mode": "watch",
+      "autoplay": false,
+      "show": [
+        "topology",
+        "ladder",
+        "inspector"
+      ]
+    },
+    {
+      "type": "text",
+      "md_key": "les.icmp-ping.echo"
+    },
+    {
+      "type": "packet",
+      "scenario": "ping-via-router",
+      "event_seq": 11,
+      "highlight": [
+        "ipv4.proto",
+        "icmp.type",
+        "icmp.code",
+        "icmp.id",
+        "icmp.seq"
+      ]
+    },
+    {
+      "type": "packet",
+      "scenario": "ping-via-router",
+      "event_seq": 23,
+      "highlight": [
+        "ipv4.proto",
+        "icmp.type",
+        "icmp.code",
+        "icmp.id",
+        "icmp.seq"
+      ]
+    },
+    {
+      "type": "callout",
+      "kind": "simple",
+      "md_key": "les.icmp-ping.simple"
+    },
+    {
+      "type": "ladder",
+      "scenario": "ping-via-router",
+      "from_seq": 11,
+      "to_seq": 28
+    },
+    {
+      "type": "text",
+      "md_key": "les.icmp-ping.ping"
+    },
+    {
+      "type": "text",
+      "md_key": "les.icmp-ping.errors"
+    },
+    {
+      "type": "callout",
+      "kind": "exam",
+      "md_key": "les.icmp-ping.exam"
+    },
+    {
+      "type": "callout",
+      "kind": "mistake",
+      "md_key": "les.icmp-ping.mistake"
+    },
+    {
+      "type": "cards",
+      "cards": [
+        "icmp-in-ip",
+        "icmp-message-types",
+        "icmp-no-reply"
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        "icmp-message-types",
+        "icmp-reply-fields",
+        "icmp-no-reply-causes",
+        "icmp-reply-ttl"
+      ]
+    }
+  ]
+}

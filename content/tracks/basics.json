@@ -50,7 +50,9 @@
       "title_key": "track.basics.mod.ip-and-arp",
       "is_free": true,
       "lessons": [
-        "arp-basics"
+        "arp-basics",
+        "router-forwarding",
+        "icmp-ping"
       ]
     }
   ]

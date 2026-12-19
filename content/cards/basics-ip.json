@@ -1,0 +1,43 @@
+{
+  "id": "basics-ip",
+  "title_key": "cards.basics-ip.title",
+  "track": "basics",
+  "cards": [
+    {
+      "id": "rt-mac-vs-ip",
+      "front_key": "cards.rt-mac-vs-ip.front",
+      "back_key": "cards.rt-mac-vs-ip.back",
+      "lesson": "router-forwarding"
+    },
+    {
+      "id": "rt-ttl-zero",
+      "front_key": "cards.rt-ttl-zero.front",
+      "back_key": "cards.rt-ttl-zero.back",
+      "lesson": "router-forwarding"
+    },
+    {
+      "id": "rt-connected-route",
+      "front_key": "cards.rt-connected-route.front",
+      "back_key": "cards.rt-connected-route.back",
+      "lesson": "router-forwarding"
+    },
+    {
+      "id": "icmp-in-ip",
+      "front_key": "cards.icmp-in-ip.front",
+      "back_key": "cards.icmp-in-ip.back",
+      "lesson": "icmp-ping"
+    },
+    {
+      "id": "icmp-message-types",
+      "front_key": "cards.icmp-message-types.front",
+      "back_key": "cards.icmp-message-types.back",
+      "lesson": "icmp-ping"
+    },
+    {
+      "id": "icmp-no-reply",
+      "front_key": "cards.icmp-no-reply.front",
+      "back_key": "cards.icmp-no-reply.back",
+      "lesson": "icmp-ping"
+    }
+  ]
+}

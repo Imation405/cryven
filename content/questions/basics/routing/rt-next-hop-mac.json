@@ -1,0 +1,17 @@
+{
+  "id": "rt-next-hop-mac",
+  "track": "basics",
+  "type": "input",
+  "objective": "basics:2.2",
+  "difficulty": 3,
+  "text_key": "q.rt-next-hop-mac.text",
+  "placeholder_key": "q.rt-next-hop-mac.placeholder",
+  "answer": {
+    "kind": "mac",
+    "accept": [
+      "02:00:00:00:10:02"
+    ]
+  },
+  "explanation_key": "q.rt-next-hop-mac.explanation",
+  "source": "RFC 1812, раздел 5.2.1.2 (шаги 10–11); RFC 894; трасса ping-via-router (событие 20)"
+}

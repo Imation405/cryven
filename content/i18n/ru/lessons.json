@@ -3,5 +3,7 @@
   "les.arp-basics.img.alt": "Схема: PC1 рассылает ARP-запрос всем узлам сети, R1 отвечает только PC1",
   "les.arp-basics.img.caption": "Запрос — всем (broadcast), ответ — только спросившему (unicast).",
   "les.ethernet-frame.title": "Кадр Ethernet и MAC-адреса",
-  "les.switch-learning.title": "Как коммутатор изучает MAC-адреса"
+  "les.switch-learning.title": "Как коммутатор изучает MAC-адреса",
+  "les.router-forwarding.title": "Что маршрутизатор делает с пакетом",
+  "les.icmp-ping.title": "ICMP и ping"
 }

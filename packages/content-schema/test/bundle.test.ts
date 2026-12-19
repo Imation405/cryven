@@ -15,10 +15,10 @@ describe("buildBundle", () => {
     const b = bundleOf(files);
     expect(b.format).toBe(BUNDLE_FORMAT);
     expect(b.tracks.map((t) => t.id)).toEqual(["basics"]);
-    expect(b.lessons.map((l) => l.id)).toEqual(["arp-basics", "ethernet-frame", "switch-learning"]);
+    expect(b.lessons.map((l) => l.id)).toEqual(["arp-basics", "ethernet-frame", "icmp-ping", "router-forwarding", "switch-learning"]);
     expect(b.questions.map((q) => q.id)).toEqual([...b.questions.map((q) => q.id)].sort());
-    expect(b.questions).toHaveLength(13);
-    expect(b.decks.map((d) => d.id)).toEqual(["basics-arp", "basics-ethernet"]);
+    expect(b.questions).toHaveLength(21);
+    expect(b.decks.map((d) => d.id)).toEqual(["basics-arp", "basics-ethernet", "basics-ip"]);
     expect(b.glossary.terms.length).toBeGreaterThan(0);
     expect(b.media).toEqual(["media/arp/request-reply.svg"]);
     expect(b.texts.ru?.["les.arp-basics.title"]).toBe("ARP: как узнать MAC-адрес по IP");

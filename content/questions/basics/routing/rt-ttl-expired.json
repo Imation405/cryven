@@ -1,0 +1,31 @@
+{
+  "id": "rt-ttl-expired",
+  "track": "basics",
+  "type": "single",
+  "objective": "basics:2.2",
+  "difficulty": 2,
+  "text_key": "q.rt-ttl-expired.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.rt-ttl-expired.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.rt-ttl-expired.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.rt-ttl-expired.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.rt-ttl-expired.d"
+    }
+  ],
+  "answer": {
+    "option": "a"
+  },
+  "explanation_key": "q.rt-ttl-expired.explanation",
+  "source": "RFC 1812, разделы 5.2.1.2 и 5.3.1; RFC 792"
+}

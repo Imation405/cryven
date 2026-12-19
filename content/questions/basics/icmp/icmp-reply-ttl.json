@@ -1,0 +1,17 @@
+{
+  "id": "icmp-reply-ttl",
+  "track": "basics",
+  "type": "input",
+  "objective": "basics:2.3",
+  "difficulty": 3,
+  "text_key": "q.icmp-reply-ttl.text",
+  "placeholder_key": "q.icmp-reply-ttl.placeholder",
+  "answer": {
+    "kind": "number",
+    "accept": [
+      "61"
+    ]
+  },
+  "explanation_key": "q.icmp-reply-ttl.explanation",
+  "source": "RFC 1812, раздел 5.3.1; RFC 791, раздел 3.1; трасса ping-via-router (событие 28)"
+}

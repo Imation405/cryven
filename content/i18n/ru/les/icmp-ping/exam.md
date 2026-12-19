@@ -1,0 +1,1 @@
+ICMP передаётся внутри IPv4, поле Protocol = 1. Типы: 8 — Echo Request, 0 — Echo Reply, 3 — Destination Unreachable, 11 — Time Exceeded. Эхо-ответ возвращает identifier, sequence number и данные запроса. В выводе ping в Cisco IOS «!» — получен ответ, «.» — ответа не дождались, «U» — пришло сообщение Destination Unreachable.

@@ -137,6 +137,70 @@
       "lessons": [
         "switch-learning"
       ]
+    },
+    {
+      "id": "routing-table",
+      "term_key": "term.routing-table",
+      "definition_key": "term.routing-table.def",
+      "en_term": "Routing table",
+      "tags": [
+        "ipv4",
+        "routing"
+      ],
+      "lessons": [
+        "router-forwarding"
+      ]
+    },
+    {
+      "id": "next-hop",
+      "term_key": "term.next-hop",
+      "definition_key": "term.next-hop.def",
+      "en_term": "Next hop",
+      "tags": [
+        "ipv4",
+        "routing"
+      ],
+      "lessons": [
+        "router-forwarding"
+      ]
+    },
+    {
+      "id": "ttl",
+      "term_key": "term.ttl",
+      "definition_key": "term.ttl.def",
+      "en_term": "Time to Live",
+      "tags": [
+        "ipv4"
+      ],
+      "lessons": [
+        "router-forwarding",
+        "icmp-ping"
+      ]
+    },
+    {
+      "id": "icmp",
+      "term_key": "term.icmp",
+      "definition_key": "term.icmp.def",
+      "en_term": "Internet Control Message Protocol",
+      "tags": [
+        "ipv4",
+        "icmp"
+      ],
+      "lessons": [
+        "icmp-ping"
+      ]
+    },
+    {
+      "id": "ping",
+      "term_key": "term.ping",
+      "definition_key": "term.ping.def",
+      "en_term": "ping",
+      "tags": [
+        "icmp"
+      ],
+      "lessons": [
+        "icmp-ping"
+      ]
     }
   ]
 }

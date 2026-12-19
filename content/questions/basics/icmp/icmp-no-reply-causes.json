@@ -1,0 +1,35 @@
+{
+  "id": "icmp-no-reply-causes",
+  "track": "basics",
+  "type": "multi",
+  "objective": "basics:2.3",
+  "difficulty": 2,
+  "text_key": "q.icmp-no-reply-causes.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.icmp-no-reply-causes.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.icmp-no-reply-causes.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.icmp-no-reply-causes.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.icmp-no-reply-causes.d"
+    }
+  ],
+  "answer": {
+    "options": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  "explanation_key": "q.icmp-no-reply-causes.explanation",
+  "source": "RFC 1122, раздел 3.2.2.6; RFC 1812, разделы 4.3.3.6 и 5.3.9"
+}

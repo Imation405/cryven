@@ -1,0 +1,97 @@
+{
+  "id": "router-forwarding",
+  "title_key": "les.router-forwarding.title",
+  "est_minutes": 8,
+  "objectives": [
+    "basics:2.2"
+  ],
+  "blocks": [
+    {
+      "type": "text",
+      "md_key": "les.router-forwarding.intro"
+    },
+    {
+      "type": "sim",
+      "scenario": "ping-via-router",
+      "mode": "watch",
+      "autoplay": false,
+      "show": [
+        "topology",
+        "ladder",
+        "tables"
+      ]
+    },
+    {
+      "type": "text",
+      "md_key": "les.router-forwarding.steps"
+    },
+    {
+      "type": "callout",
+      "kind": "simple",
+      "md_key": "les.router-forwarding.simple"
+    },
+    {
+      "type": "text",
+      "md_key": "les.router-forwarding.compare"
+    },
+    {
+      "type": "packet",
+      "scenario": "ping-via-router",
+      "event_seq": 11,
+      "highlight": [
+        "eth.dst",
+        "eth.src",
+        "ipv4.ttl",
+        "ipv4.checksum",
+        "ipv4.src",
+        "ipv4.dst"
+      ]
+    },
+    {
+      "type": "packet",
+      "scenario": "ping-via-router",
+      "event_seq": 20,
+      "highlight": [
+        "eth.dst",
+        "eth.src",
+        "ipv4.ttl",
+        "ipv4.checksum",
+        "ipv4.src",
+        "ipv4.dst"
+      ]
+    },
+    {
+      "type": "ladder",
+      "scenario": "ping-via-router",
+      "from_seq": 11,
+      "to_seq": 21
+    },
+    {
+      "type": "callout",
+      "kind": "exam",
+      "md_key": "les.router-forwarding.exam"
+    },
+    {
+      "type": "callout",
+      "kind": "mistake",
+      "md_key": "les.router-forwarding.mistake"
+    },
+    {
+      "type": "cards",
+      "cards": [
+        "rt-mac-vs-ip",
+        "rt-ttl-zero",
+        "rt-connected-route"
+      ]
+    },
+    {
+      "type": "quiz",
+      "questions": [
+        "rt-ttl-expired",
+        "rt-what-changes",
+        "rt-forward-steps",
+        "rt-next-hop-mac"
+      ]
+    }
+  ]
+}
