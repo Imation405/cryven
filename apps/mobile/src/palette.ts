@@ -17,6 +17,9 @@ export interface Theme {
     onAccent: string;
     track: string;
     tick: string;
+    /** Инспектор: фон байтов выбранного поля и байтов, изменённых маршрутизатором. */
+    highlight: string;
+    changed: string;
   };
 }
 
@@ -33,6 +36,8 @@ const LIGHT: Theme = {
     onAccent: "#ffffff",
     track: "#d5dbe5",
     tick: "#7d8796",
+    highlight: "#cfe0ff",
+    changed: "#ffe2bf",
   },
 };
 
@@ -49,6 +54,8 @@ const DARK: Theme = {
     onAccent: "#0b1220",
     track: "#343b4a",
     tick: "#8a93a5",
+    highlight: "#23406f",
+    changed: "#5a3a12",
   },
 };
 

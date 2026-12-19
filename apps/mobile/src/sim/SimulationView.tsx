@@ -3,7 +3,7 @@
 // B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
 import { fixtures } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
@@ -13,6 +13,8 @@ import { useTheme, type Theme } from "../theme";
 import { buildPlan, type Plan, type PlanDevice } from "./plan";
 import { PlaybackControls } from "./PlaybackControls";
 import type { LadderArrow } from "./ladder";
+import { InspectorView } from "./InspectorView";
+import { txAt } from "./inspector";
 import { LadderView } from "./LadderView";
 import { Packet } from "./Packet";
 import { fitToView, legendColors, type PacketColor } from "./playback";
@@ -88,28 +90,25 @@ function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
   );
 }
 
-type ViewKind = "scheme" | "ladder";
-const VIEWS: readonly { kind: ViewKind; key: TextKey }[] = [
-  { kind: "scheme", key: "sim.view.scheme" },
-  { kind: "ladder", key: "sim.view.ladder" },
-];
-/** С этой ширины схема и лестница — рядом (планшет), уже — вкладками. */
+type ViewKind = "scheme" | "ladder" | "packet";
+const VIEW_KEYS: Record<ViewKind, TextKey> = { scheme: "sim.view.scheme", ladder: "sim.view.ladder", packet: "sim.view.packet" };
+/** С этой ширины схема — слева, лестница и пакет — справа (планшет); уже — всё вкладками. */
 const SIDE_BY_SIDE = 760;
 
-function ViewTabs({ value, onChange, theme }: { value: ViewKind; onChange: (v: ViewKind) => void; theme: Theme }) {
+function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[]; value: ViewKind; onChange: (v: ViewKind) => void; theme: Theme }) {
   return (
     <View style={[styles.tabs, { borderColor: theme.sim.track }]} accessibilityRole="tablist">
-      {VIEWS.map(({ kind, key }) => {
+      {views.map((kind) => {
         const active = kind === value;
         return (
           <Pressable
             key={kind}
             onPress={() => onChange(kind)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
+            aria-selected={active}
             style={[styles.tab, active && { backgroundColor: theme.sim.accent }]}
           >
-            <Text style={[styles.tabText, { color: active ? theme.sim.onAccent : theme.text }]}>{t(key)}</Text>
+            <Text style={[styles.tabText, { color: active ? theme.sim.onAccent : theme.text }]}>{t(VIEW_KEYS[kind])}</Text>
           </Pressable>
         );
       })}
@@ -121,25 +120,44 @@ export function SimulationView({ plan }: { plan: Plan }) {
   const theme = useTheme();
   const playback = usePlayback(plan);
   const wide = useWindowDimensions().width >= SIDE_BY_SIDE;
-  const [view, setView] = useState<ViewKind>("scheme");
-  const [selected, setSelected] = useState<number | null>(null);
+  const [phoneView, setPhoneView] = useState<ViewKind>("scheme");
+  const [sideView, setSideView] = useState<ViewKind>("ladder");
+  // Кадр в инспекторе и на лестнице: выбранный нажатием, пока время стоит на его отправке, иначе —
+  // последний начавшийся к текущему событию.
+  const [pick, setPick] = useState<{ txId: number; cursor: number } | null>(null);
+  const { cursor } = playback.view;
+  const current = txAt(plan.txs, cursor >= 0 ? plan.events[cursor]!.ms : -1);
+  const shown = pick && pick.cursor === cursor ? pick.txId : current >= 0 ? plan.txs[current]!.txId : null;
   const select = (a: LadderArrow) => {
-    setSelected(a.txId);
+    setPick({ txId: a.txId, cursor: a.eventIndex });
     if (a.eventIndex >= 0) playback.seek(a.eventIndex);
+    if (wide) setSideView("packet");
+    else setPhoneView("packet");
   };
-  // Скрытое представление остаётся смонтированным — масштаб схемы и прокрутка лестницы не сбрасываются.
-  const hidden = (kind: ViewKind) => !wide && view !== kind && styles.hidden;
+  // Скрытые представления остаются смонтированными — масштаб схемы и прокрутка не сбрасываются.
+  const visible = (kind: ViewKind) => (wide ? kind === "scheme" || kind === sideView : kind === phoneView);
+  const pane = (kind: ViewKind, body: ReactNode) => <View style={[styles.root, !visible(kind) && styles.hidden]}>{body}</View>;
+  const ladder = pane("ladder", <LadderView plan={plan} playback={playback} selected={shown} onSelect={select} />);
+  const packet = pane("packet", <InspectorView plan={plan} txId={shown} />);
   return (
     <View style={styles.root}>
-      {!wide && <ViewTabs value={view} onChange={setView} theme={theme} />}
-      <View style={wide ? styles.side : styles.root}>
-        <View style={[styles.root, hidden("scheme")]}>
-          <Stage plan={plan} clock={playback.clock} />
+      {!wide && <ViewTabs views={["scheme", "ladder", "packet"]} value={phoneView} onChange={setPhoneView} theme={theme} />}
+      {wide ? (
+        <View style={styles.side}>
+          {pane("scheme", <Stage plan={plan} clock={playback.clock} />)}
+          <View style={styles.root}>
+            <ViewTabs views={["ladder", "packet"]} value={sideView} onChange={setSideView} theme={theme} />
+            {ladder}
+            {packet}
+          </View>
         </View>
-        <View style={[styles.root, hidden("ladder")]}>
-          <LadderView plan={plan} playback={playback} selected={selected} onSelect={select} />
+      ) : (
+        <View style={styles.root}>
+          {pane("scheme", <Stage plan={plan} clock={playback.clock} />)}
+          {ladder}
+          {packet}
         </View>
-      </View>
+      )}
       <Legend plan={plan} theme={theme} />
       <PlaybackControls plan={plan} playback={playback} />
     </View>

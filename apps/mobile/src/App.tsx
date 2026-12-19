@@ -23,7 +23,7 @@ export default function App() {
               <Pressable
                 key={k}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: tab === k }}
+                aria-selected={tab === k}
                 onPress={() => setTab(k)}
                 style={[styles.tab, { borderBottomColor: tab === k ? theme.text : "transparent" }]}
               >

@@ -142,6 +142,7 @@ describe("buildPlan на фикстуре ping-via-router", () => {
       expect(tx.protocol).toBe(frameProtocol(out.bytes));
       expect(tx.summary).toEqual(frameSummary(out.bytes));
       expect(tx.outSeq).toBe(out.seq);
+      expect(plan.frames.get(tx.txId)).toBe(out.bytes);
       expect(tx.dropped).toBe(false);
     }
   });

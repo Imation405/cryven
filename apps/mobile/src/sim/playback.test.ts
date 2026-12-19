@@ -74,7 +74,7 @@ describe("fitToView — вся схема в холсте", () => {
 });
 
 describe("legendColors — только встречающиеся цвета", () => {
-  const plan = (txs: PlanTx[]) => ({ devices: [], links: [], txs, slots: [txs], events: [], durationMs: 0, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 } });
+  const plan = (txs: PlanTx[]) => ({ devices: [], links: [], txs, slots: [txs], events: [], frames: new Map(), durationMs: 0, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 } });
 
   it("постоянный порядок, без повторов; отброшенный добавляет drop", () => {
     expect(legendColors(plan([tx(0, 1, { protocol: "icmp" }), tx(2, 3), tx(4, 5, { protocol: "icmp" })]))).toEqual(["arp", "icmp"]);

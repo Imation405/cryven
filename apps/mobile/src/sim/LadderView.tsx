@@ -114,7 +114,7 @@ export function LadderView({ plan, playback, selected, onSelect }: {
                   accessibilityRole="button"
                   accessibilityLabel={t("ladder.a11y", { label: a.label, from: names.get(a.from) ?? a.from, to: names.get(a.to) ?? a.to })}
                   accessibilityHint={t("ladder.a11yHint")}
-                  accessibilityState={{ selected: a.txId === selected }}
+                  aria-selected={a.txId === selected}
                   accessibilityActions={[{ name: "activate" }]}
                   onAccessibilityAction={(e) => {
                     if (e.nativeEvent.actionName === "activate") onSelect(a);

@@ -80,6 +80,8 @@ export interface Plan {
   slots: PlanTx[][];
   /** Все события трассы по порядку seq; время показа не убывает. */
   events: PlanEvent[];
+  /** Байты отправленного кадра по txId — для инспектора (отдельно от txs: дорожки уходят в UI-поток). */
+  frames: ReadonlyMap<number, Uint8Array>;
   /** Длина всего проигрывания, мс (с паузой в начале и в конце). */
   durationMs: number;
   bounds: PlanBounds;
@@ -271,5 +273,7 @@ export function buildPlan(simulation: Simulation, timing: PlaybackTiming = PLAYB
     reason: e.reason,
   }));
 
-  return { devices, links, txs, slots: assignSlots(txs, timing), events, durationMs: warp.endMs, bounds };
+  const frames = new Map(pairs.flatMap(({ out }) => (out.bytes ? [[out.txId!, out.bytes] as const] : [])));
+
+  return { devices, links, txs, slots: assignSlots(txs, timing), events, frames, durationMs: warp.endMs, bounds };
 }

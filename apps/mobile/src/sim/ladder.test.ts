@@ -75,7 +75,7 @@ describe("buildLadder — крайние случаи", () => {
   });
   const plan = (devices: PlanDevice[], txs: PlanTx[]): Plan => ({
     devices, links: [], txs, slots: [txs], events: [{ seq: 0, tUs: 0, ms: 500, device: "a", reason: { code: "X", params: {} } }],
-    durationMs: 3000, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+    frames: new Map(), durationMs: 3000, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
   });
 
   it("без передач устройство не участник; при равном x — порядок по y", () => {

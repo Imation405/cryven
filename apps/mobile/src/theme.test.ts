@@ -21,6 +21,12 @@ describe.each(Object.entries(THEMES))("тема %s — контраст по WCA
     expect(contrast(theme.muted, theme.background)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("текст на подсветке байтов и изменений — не меньше 4,5:1", () => {
+    expect(contrast(theme.text, theme.sim.highlight)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.text, theme.sim.changed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.muted, theme.sim.highlight)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("значок на главной кнопке — не меньше 4,5:1", () => {
     expect(contrast(theme.sim.onAccent, theme.sim.accent)).toBeGreaterThanOrEqual(4.5);
   });
