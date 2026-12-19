@@ -5,6 +5,7 @@
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "platforms": [
       "ios",
       "android",
@@ -18,10 +19,15 @@
       }
     },
     "android": {
-      "package": "com.dejaswyf.cryven"
+      "package": "com.dejaswyf.cryven",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#020112"
+      }
     },
     "web": {
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/icon.png"
     },
     "runtimeVersion": {
       "policy": "fingerprint"
