@@ -1,8 +1,20 @@
 // Тексты интерфейса (ru). Ключи общие для всех языков; uz и en появятся рядом.
 export const ru = {
+  "tabs.sim": "Симуляция",
+  "tabs.demo": "Проверка анимации",
   "demo.title": "Проверка анимации",
   "demo.hint": "Двигайте пальцем и сводите-разводите два пальца — масштаб и сдвиг",
   "demo.fps": "{fps} кадров/с",
   "demo.worst": "худший кадр {ms} мс",
   "demo.waiting": "замер…",
+  "sim.title": "Ping через маршрутизатор",
+  "sim.hint": "Точка — кадр в линке. Сдвиг — пальцем, масштаб — двумя пальцами",
+  "sim.error": "Не удалось загрузить симуляцию: {error}",
+  "sim.a11y": "Схема сети: {devices}. Анимация передачи кадров по линкам",
+  "sim.legend.arp": "ARP",
+  "sim.legend.icmp": "ICMP (ping)",
+  "sim.legend.ipv4": "IPv4",
+  "sim.legend.ethernet": "другой Ethernet",
+  "sim.legend.unknown": "не разобран",
+  "sim.legend.drop": "отброшен",
 } as const;
