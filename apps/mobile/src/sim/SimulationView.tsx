@@ -3,23 +3,24 @@
 // B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
 import { fixtures } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
-import { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
-import { buildPlan, PLAYBACK, type Plan, type PlanDevice, type PlanTx } from "./plan";
+import { buildPlan, type Plan, type PlanDevice } from "./plan";
 import { PlaybackControls } from "./PlaybackControls";
-import { fitToView, legendColors, slotState, type PacketColor } from "./playback";
+import type { LadderArrow } from "./ladder";
+import { LadderView } from "./LadderView";
+import { Packet } from "./Packet";
+import { fitToView, legendColors, type PacketColor } from "./playback";
 import { usePlayback } from "./usePlayback";
 
-const PACKET_R = 7;
 const LABEL_W = 120;
 const LABEL_TOP = 28;
 const STROKE = 2.5;
-const DROP_FADE_MS = PLAYBACK.dropFadeMs;
 
 const LEGEND_KEYS: Record<PacketColor, TextKey> = {
   arp: "sim.legend.arp",
@@ -74,21 +75,6 @@ function DeviceIcon({ d, sim }: { d: PlanDevice; sim: Theme["sim"] }) {
   }
 }
 
-/** Точка одной дорожки: положение, прозрачность и цвет считаются на UI-потоке из часов. */
-function Packet({ slot, clock, colors }: { slot: PlanTx[]; clock: SharedValue<number>; colors: Theme["sim"]["packet"] }) {
-  const state = useDerivedValue(() => slotState(slot, clock.value, DROP_FADE_MS));
-  const cx = useDerivedValue(() => state.value.x);
-  const cy = useDerivedValue(() => state.value.y);
-  const opacity = useDerivedValue(() => state.value.alpha);
-  const color = useDerivedValue(() => colors[state.value.color]);
-  return (
-    <Group opacity={opacity}>
-      <Circle cx={cx} cy={cy} r={PACKET_R * 2} color={color} opacity={0.25} />
-      <Circle cx={cx} cy={cy} r={PACKET_R} color={color} />
-    </Group>
-  );
-}
-
 function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
   return (
     <View style={styles.legend}>
@@ -102,12 +88,58 @@ function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
   );
 }
 
+type ViewKind = "scheme" | "ladder";
+const VIEWS: readonly { kind: ViewKind; key: TextKey }[] = [
+  { kind: "scheme", key: "sim.view.scheme" },
+  { kind: "ladder", key: "sim.view.ladder" },
+];
+/** С этой ширины схема и лестница — рядом (планшет), уже — вкладками. */
+const SIDE_BY_SIDE = 760;
+
+function ViewTabs({ value, onChange, theme }: { value: ViewKind; onChange: (v: ViewKind) => void; theme: Theme }) {
+  return (
+    <View style={[styles.tabs, { borderColor: theme.sim.track }]} accessibilityRole="tablist">
+      {VIEWS.map(({ kind, key }) => {
+        const active = kind === value;
+        return (
+          <Pressable
+            key={kind}
+            onPress={() => onChange(kind)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={[styles.tab, active && { backgroundColor: theme.sim.accent }]}
+          >
+            <Text style={[styles.tabText, { color: active ? theme.sim.onAccent : theme.text }]}>{t(key)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function SimulationView({ plan }: { plan: Plan }) {
   const theme = useTheme();
   const playback = usePlayback(plan);
+  const wide = useWindowDimensions().width >= SIDE_BY_SIDE;
+  const [view, setView] = useState<ViewKind>("scheme");
+  const [selected, setSelected] = useState<number | null>(null);
+  const select = (a: LadderArrow) => {
+    setSelected(a.txId);
+    if (a.eventIndex >= 0) playback.seek(a.eventIndex);
+  };
+  // Скрытое представление остаётся смонтированным — масштаб схемы и прокрутка лестницы не сбрасываются.
+  const hidden = (kind: ViewKind) => !wide && view !== kind && styles.hidden;
   return (
     <View style={styles.root}>
-      <Stage plan={plan} clock={playback.clock} />
+      {!wide && <ViewTabs value={view} onChange={setView} theme={theme} />}
+      <View style={wide ? styles.side : styles.root}>
+        <View style={[styles.root, hidden("scheme")]}>
+          <Stage plan={plan} clock={playback.clock} />
+        </View>
+        <View style={[styles.root, hidden("ladder")]}>
+          <LadderView plan={plan} playback={playback} selected={selected} onSelect={select} />
+        </View>
+      </View>
       <Legend plan={plan} theme={theme} />
       <PlaybackControls plan={plan} playback={playback} />
     </View>
@@ -214,6 +246,11 @@ export function SimulationScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  side: { flex: 1, flexDirection: "row", gap: 12 },
+  hidden: { display: "none" },
+  tabs: { flexDirection: "row", alignSelf: "flex-start", marginHorizontal: 16, marginTop: 8, borderWidth: 1.5, borderRadius: 18, padding: 2 },
+  tab: { minHeight: 36, paddingHorizontal: 16, borderRadius: 16, justifyContent: "center" },
+  tabText: { fontSize: 14, fontWeight: "600" },
   stage: { flex: 1, overflow: "hidden" },
   fill: { flex: 1 },
   labels: { pointerEvents: "none", transformOrigin: "left top" },

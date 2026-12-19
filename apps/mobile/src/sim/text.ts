@@ -1,6 +1,7 @@
 // Тексты для экрана симуляции: причина события из словаря ядра и время симуляции по-русски.
 import type { Reason } from "@cryven/netsim";
 import { t } from "../i18n";
+import type { FrameSummary } from "./plan";
 
 /** Шаблон `reason.<CODE>` с параметрами; массив — через запятую; нет шаблона — сам код. */
 export function formatReason(reason: Reason, dict: Readonly<Record<string, string>>): string {
@@ -29,4 +30,26 @@ export function formatSimTime(us: number): string {
 /** Подпись скорости: 0.25 → «0,25×». */
 export function formatSpeed(speed: number): string {
   return t("sim.speed", { n: decimal(speed, 2) });
+}
+
+/** Подпись кадра на стрелке лестницы. */
+export function frameLabel(s: FrameSummary): string {
+  switch (s.kind) {
+    case "arp":
+      if (s.op === 1) return t("frame.arpRequest", { target: s.targetIp });
+      if (s.op === 2) return t("frame.arpReply", { ip: s.senderIp, mac: s.senderMac });
+      return t("frame.arpOther", { op: s.op });
+    case "icmp":
+      if (s.type === 8) return t("frame.icmpEchoRequest", { seq: s.seq });
+      if (s.type === 0) return t("frame.icmpEchoReply", { seq: s.seq });
+      if (s.type === 3) return t("frame.icmpUnreachable");
+      if (s.type === 11) return t("frame.icmpTimeExceeded");
+      return t("frame.icmpOther", { type: s.type });
+    case "ipv4":
+      return t("frame.ipv4", { src: s.src, dst: s.dst });
+    case "ethernet":
+      return t("frame.ethernet", { type: s.etherType.toString(16).padStart(4, "0") });
+    case "unknown":
+      return t("frame.unknown");
+  }
 }

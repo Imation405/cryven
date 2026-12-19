@@ -1,6 +1,6 @@
 import { fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
 import { describe, expect, it } from "vitest";
-import { formatReason, formatSimTime, formatSpeed } from "./text";
+import { formatReason, formatSimTime, formatSpeed, frameLabel } from "./text";
 
 describe("formatReason — текст причины из словаря", () => {
   const dict = { "reason.X": "{a} → {b}; список: {list}; нет: {missing}" };
@@ -48,5 +48,32 @@ describe("formatSpeed — подпись скорости", () => {
     expect(formatSpeed(1)).toBe("1×");
     expect(formatSpeed(4)).toBe("4×");
     expect(formatSpeed(10)).toBe("10×");
+  });
+});
+
+describe("frameLabel — подпись стрелки", () => {
+  it("ARP: запрос, ответ, прочая операция", () => {
+    const arp = { kind: "arp", senderIp: "10.0.1.1", senderMac: "02:00:00:00:10:01", targetIp: "10.0.1.10" } as const;
+    expect(frameLabel({ ...arp, op: 1 })).toBe("ARP: кто 10.0.1.10?");
+    expect(frameLabel({ ...arp, op: 2 })).toBe("ARP: 10.0.1.1 — это 02:00:00:00:10:01");
+    expect(frameLabel({ ...arp, op: 9 })).toBe("ARP, операция 9");
+  });
+
+  it("ICMP по типу", () => {
+    const icmp = (type: number) => frameLabel({ kind: "icmp", type, code: 0, seq: 3 });
+    expect([icmp(8), icmp(0), icmp(3), icmp(11), icmp(5)]).toEqual([
+      "ICMP Echo Request, seq 3",
+      "ICMP Echo Reply, seq 3",
+      "ICMP Destination Unreachable",
+      "ICMP Time Exceeded",
+      "ICMP, тип 5",
+    ]);
+  });
+
+  it("IPv4, Ethernet (EtherType — 4 hex-цифры), неразобранный", () => {
+    expect(frameLabel({ kind: "ipv4", src: "10.0.1.10", dst: "10.0.2.10", proto: 17 })).toBe("IPv4 10.0.1.10 → 10.0.2.10");
+    expect(frameLabel({ kind: "ethernet", etherType: 0x88cc })).toBe("Ethernet, тип 0x88cc");
+    expect(frameLabel({ kind: "ethernet", etherType: 0x42 })).toBe("Ethernet, тип 0x0042");
+    expect(frameLabel({ kind: "unknown" })).toBe("Кадр не разобран");
   });
 });

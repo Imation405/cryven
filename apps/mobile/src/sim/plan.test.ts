@@ -13,7 +13,7 @@ import {
   type TraceEvent,
 } from "@cryven/netsim";
 import { describe, expect, it } from "vitest";
-import { buildPlan, frameProtocol, PLAYBACK, type PlanTx } from "./plan";
+import { buildPlan, frameProtocol, frameSummary, PLAYBACK, type PlanTx } from "./plan";
 
 function fixture(): Simulation {
   const fx = fixtures.pingViaRouter();
@@ -96,6 +96,26 @@ describe("frameProtocol — цвет по верхнему протоколу и
   });
 });
 
+describe("frameSummary — главное о кадре для подписи", () => {
+  it("ARP-запрос и ответ: операция, адреса", () => {
+    expect(frameSummary(ARP)).toEqual({ kind: "arp", op: 1, senderIp: "10.0.1.10", senderMac: MAC_A, targetIp: "10.0.1.1" });
+    const reply = frame(0x0806, encodeArp(arpFields(2, MAC_B, "10.0.1.1", MAC_A, "10.0.1.10"))!);
+    expect(frameSummary(reply)).toEqual({ kind: "arp", op: 2, senderIp: "10.0.1.1", senderMac: MAC_B, targetIp: "10.0.1.10" });
+  });
+
+  it("ICMP: тип, код и номер; у ошибки — внешний ICMP, не вложенная копия", () => {
+    expect(frameSummary(echoRequestFrame())).toEqual({ kind: "icmp", type: 8, code: 0, seq: 1 });
+    expect(frameSummary(timeExceededFrame())).toMatchObject({ kind: "icmp", type: 11, code: 0 });
+  });
+
+  it("прочий IPv4 — адреса и номер протокола; прочий Ethernet — EtherType; без байтов — unknown", () => {
+    expect(frameSummary(udpFrame())).toEqual({ kind: "ipv4", src: "10.0.1.10", dst: "10.0.2.10", proto: 17 });
+    expect(frameSummary(frame(0x88cc, new Uint8Array(46)))).toEqual({ kind: "ethernet", etherType: 0x88cc });
+    expect(frameSummary(undefined)).toEqual({ kind: "unknown" });
+    expect(frameSummary(new Uint8Array(13))).toEqual({ kind: "unknown" });
+  });
+});
+
 describe("buildPlan на фикстуре ping-via-router", () => {
   const simulation = fixture();
   const plan = buildPlan(simulation);
@@ -120,6 +140,8 @@ describe("buildPlan на фикстуре ping-via-router", () => {
       expect(tx.to).toBe(end.device);
       expect([tx.startUs, tx.endUs]).toEqual([out.tUs, end.tUs]);
       expect(tx.protocol).toBe(frameProtocol(out.bytes));
+      expect(tx.summary).toEqual(frameSummary(out.bytes));
+      expect(tx.outSeq).toBe(out.seq);
       expect(tx.dropped).toBe(false);
     }
   });

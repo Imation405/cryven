@@ -5,7 +5,7 @@ import { FIT_MARGIN, fitToView, HIDDEN, legendColors, slotState } from "./playba
 function tx(startMs: number, endMs: number, extra: Partial<PlanTx> = {}): PlanTx {
   return {
     txId: startMs, from: "a", to: "b", x0: 0, y0: 0, x1: 100, y1: 50,
-    startUs: 0, endUs: 100, startMs, endMs, protocol: "arp", dropped: false, ...extra,
+    startUs: 0, endUs: 100, startMs, endMs, protocol: "arp", dropped: false, outSeq: 0, summary: { kind: "unknown" }, ...extra,
   };
 }
 

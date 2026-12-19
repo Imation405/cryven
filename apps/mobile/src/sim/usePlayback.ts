@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useAnimatedReaction, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import type { Plan } from "./plan";
-import { advance, eventIndexAt, nextSpeed, scrubTo, stepFrom, type Position } from "./timeline";
+import { advance, clockAt, eventIndexAt, nextSpeed, scrubTo, stepFrom, type Position } from "./timeline";
 
 export interface PlaybackView {
   /** Текущее событие: -1 — начало. */
@@ -17,11 +17,14 @@ export interface PlaybackView {
 
 export interface Playback {
   clock: SharedValue<number>;
+  playing: SharedValue<boolean>;
   view: PlaybackView;
   /** Времена показа событий (для шкалы). */
   eventMs: readonly number[];
   togglePlay(): void;
   step(dir: 1 | -1): void;
+  /** Встать на событие с этим номером (пауза). */
+  seek(index: number): void;
   cycleSpeed(): void;
   /** Перемотка пальцем: worklet, вызывается из жеста; `snap` — отпустили, встать на ближайшее событие. */
   scrub: (ms: number, snap: boolean) => void;
@@ -79,15 +82,22 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
       playing.value = false;
       moveTo(scrubTo(eventMs, duration, ms, snap));
     };
-    return { toggle, stepWorklet, scrub };
+    const seekWorklet = (index: number) => {
+      "worklet";
+      playing.value = false;
+      moveTo({ cursor: index, clock: clockAt(eventMs, index) });
+    };
+    return { toggle, stepWorklet, scrub, seekWorklet };
   }, [eventMs, duration, clock, cursor, playing]);
 
   return {
     clock,
+    playing,
     view,
     eventMs,
     togglePlay: () => scheduleOnUI(actions.toggle),
     step: (dir) => scheduleOnUI(actions.stepWorklet, dir),
+    seek: (index) => scheduleOnUI(actions.seekWorklet, index),
     cycleSpeed: () => {
       const s = nextSpeed(view.speed);
       speed.value = s;

@@ -39,7 +39,19 @@ export interface PlanTx {
   protocol: PacketProtocol;
   /** Кадр отброшен при приёме. */
   dropped: boolean;
+  /** seq события отправки — к нему перематывает нажатие на стрелку лестницы. */
+  outSeq: number;
+  /** Что за кадр — для подписи стрелки. */
+  summary: FrameSummary;
 }
+
+/** Главное о кадре для подписи (как колонка Info в Wireshark); вид = цвет точки. */
+export type FrameSummary =
+  | { kind: "arp"; op: number; senderIp: string; senderMac: string; targetIp: string }
+  | { kind: "icmp"; type: number; code: number; seq: number }
+  | { kind: "ipv4"; src: string; dst: string; proto: number }
+  | { kind: "ethernet"; etherType: number }
+  | { kind: "unknown" };
 
 /** Событие трассы на шкале показа: к нему шагают кнопки и перемотка. */
 export interface PlanEvent {
@@ -97,19 +109,28 @@ export const PLAYBACK: PlaybackTiming = {
   dropFadeMs: 400,
 };
 
-/** Верхний протокол кадра по разбору ядра (`decodeFrame`); вложенная копия в ICMP-ошибке не считается. */
-export function frameProtocol(bytes: Uint8Array | undefined): PacketProtocol {
-  if (!bytes) return "unknown";
+/** Разбор кадра ядром (`decodeFrame`) → главное о верхнем протоколе; вложенная копия в ICMP-ошибке не считается. */
+export function frameSummary(bytes: Uint8Array | undefined): FrameSummary {
+  if (!bytes) return { kind: "unknown" };
   const decoded = decodeFrame(bytes);
-  if (!decoded.ok) return "unknown";
-  let top: PacketProtocol = "unknown";
-  for (const layer of decoded.value.layers) {
-    if (layer.embedded) continue;
-    if (layer.protocol === "ethernet" || layer.protocol === "arp" || layer.protocol === "ipv4" || layer.protocol === "icmp") {
-      top = layer.protocol;
-    }
+  if (!decoded.ok) return { kind: "unknown" };
+  const layers = decoded.value.layers.filter((l) => !l.embedded);
+  const layer = (p: string) => layers.find((l) => l.protocol === p);
+  const value = (p: string, path: string) => layer(p)?.fields.find((f) => f.path === path)?.value;
+  const num = (p: string, path: string) => Number(value(p, path) ?? 0);
+  const str = (p: string, path: string) => String(value(p, path) ?? "");
+  if (layer("arp")) {
+    return { kind: "arp", op: num("arp", "arp.opcode"), senderIp: str("arp", "arp.sender_ip"), senderMac: str("arp", "arp.sender_mac"), targetIp: str("arp", "arp.target_ip") };
   }
-  return top;
+  if (layer("icmp")) return { kind: "icmp", type: num("icmp", "icmp.type"), code: num("icmp", "icmp.code"), seq: num("icmp", "icmp.seq") };
+  if (layer("ipv4")) return { kind: "ipv4", src: str("ipv4", "ipv4.src"), dst: str("ipv4", "ipv4.dst"), proto: num("ipv4", "ipv4.proto") };
+  if (layer("ethernet")) return { kind: "ethernet", etherType: num("ethernet", "eth.type") };
+  return { kind: "unknown" };
+}
+
+/** Верхний протокол кадра — цвет точки на схеме. */
+export function frameProtocol(bytes: Uint8Array | undefined): PacketProtocol {
+  return frameSummary(bytes).kind;
 }
 
 interface Pair {
@@ -215,6 +236,7 @@ export function buildPlan(simulation: Simulation, timing: PlaybackTiming = PLAYB
     .map(({ out, end }) => {
       const a = byId.get(out.device)!;
       const b = byId.get(end.device)!;
+      const summary = frameSummary(out.bytes);
       return {
         txId: out.txId!,
         from: a.id,
@@ -227,8 +249,10 @@ export function buildPlan(simulation: Simulation, timing: PlaybackTiming = PLAYB
         endUs: end.tUs,
         startMs: warp.toMs(out.tUs),
         endMs: warp.toMs(end.tUs),
-        protocol: frameProtocol(out.bytes),
+        protocol: summary.kind,
         dropped: end.dir === "drop",
+        outSeq: out.seq,
+        summary,
       };
     })
     .sort((p, q) => p.startMs - q.startMs || p.txId - q.txId);
