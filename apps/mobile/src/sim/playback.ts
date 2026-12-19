@@ -40,7 +40,8 @@ export function slotState(slot: readonly PlanTx[], t: number, dropFadeMs: number
   const i = lastStarted(slot, t);
   if (i < 0) return HIDDEN;
   const tx = slot[i]!;
-  if (t <= tx.endMs) {
+  // Отброшенная ровно в момент отбрасывания — уже крестик (шаг на событие drop его показывает).
+  if (t < tx.endMs || (t === tx.endMs && !tx.dropped)) {
     const span = tx.endMs - tx.startMs;
     const k = span > 0 ? (t - tx.startMs) / span : 1;
     return { x: tx.x0 + (tx.x1 - tx.x0) * k, y: tx.y0 + (tx.y1 - tx.y0) * k, alpha: 1, color: tx.protocol };
@@ -82,4 +83,9 @@ export function legendColors(plan: Plan): PacketColor[] {
   const used = new Set<PacketColor>(plan.txs.map((tx) => tx.protocol));
   if (plan.txs.some((tx) => tx.dropped)) used.add("drop");
   return LEGEND_ORDER.filter((c) => used.has(c));
+}
+
+/** Крестик отброшенного кадра: центр в нуле, полуразмах h (SVG-путь). */
+export function crossPath(h: number): string {
+  return `M ${-h} ${-h} L ${h} ${h} M ${-h} ${h} L ${h} ${-h}`;
 }

@@ -74,8 +74,8 @@ describe("buildLadder — крайние случаи", () => {
     protocol: "arp", dropped: false, outSeq: 0, summary: { kind: "unknown" }, ...extra,
   });
   const plan = (devices: PlanDevice[], txs: PlanTx[]): Plan => ({
-    devices, links: [], txs, slots: [txs], events: [{ seq: 0, tUs: 0, ms: 500, device: "a", reason: { code: "X", params: {} } }],
-    frames: new Map(), durationMs: 3000, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+    devices, links: [], txs, slots: [txs], events: [{ seq: 0, tUs: 0, ms: 500, device: "a", deviceId: "a", reason: { code: "X", params: {} }, changes: [] }],
+    frames: new Map(), stateAt: () => ({ devices: {} }), durationMs: 3000, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
   });
 
   it("без передач устройство не участник; при равном x — порядок по y", () => {

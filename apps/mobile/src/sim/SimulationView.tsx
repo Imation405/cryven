@@ -1,7 +1,7 @@
 // B0.2: экран симуляции — схема (устройства, линки), точки-кадры по линкам с цветом по протоколу,
 // масштаб и сдвиг жестами. Пакеты движутся на UI-потоке: React не перерисовывается каждый кадр.
 // B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
-import { fixtures } from "@cryven/netsim";
+import { fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type Share
 import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
-import { buildPlan, type Plan, type PlanDevice } from "./plan";
+import { buildPlan, type Plan, type PlanDevice, type PlanEvent } from "./plan";
 import { PlaybackControls } from "./PlaybackControls";
 import type { LadderArrow } from "./ladder";
 import { InspectorView } from "./InspectorView";
@@ -18,6 +18,9 @@ import { txAt } from "./inspector";
 import { LadderView } from "./LadderView";
 import { Packet } from "./Packet";
 import { fitToView, legendColors, type PacketColor } from "./playback";
+import { StepBubble } from "./StepBubble";
+import { TablesView } from "./TablesView";
+import { formatReason } from "./text";
 import { usePlayback } from "./usePlayback";
 
 const LABEL_W = 120;
@@ -90,8 +93,8 @@ function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
   );
 }
 
-type ViewKind = "scheme" | "ladder" | "packet";
-const VIEW_KEYS: Record<ViewKind, TextKey> = { scheme: "sim.view.scheme", ladder: "sim.view.ladder", packet: "sim.view.packet" };
+type ViewKind = "scheme" | "ladder" | "packet" | "tables";
+const VIEW_KEYS: Record<ViewKind, TextKey> = { scheme: "sim.view.scheme", ladder: "sim.view.ladder", packet: "sim.view.packet", tables: "sim.view.tables" };
 /** С этой ширины схема — слева, лестница и пакет — справа (планшет); уже — всё вкладками. */
 const SIDE_BY_SIDE = 760;
 
@@ -126,6 +129,7 @@ export function SimulationView({ plan }: { plan: Plan }) {
   // последний начавшийся к текущему событию.
   const [pick, setPick] = useState<{ txId: number; cursor: number } | null>(null);
   const { cursor } = playback.view;
+  const event = cursor >= 0 ? plan.events[cursor] : undefined;
   const current = txAt(plan.txs, cursor >= 0 ? plan.events[cursor]!.ms : -1);
   const shown = pick && pick.cursor === cursor ? pick.txId : current >= 0 ? plan.txs[current]!.txId : null;
   const select = (a: LadderArrow) => {
@@ -139,23 +143,26 @@ export function SimulationView({ plan }: { plan: Plan }) {
   const pane = (kind: ViewKind, body: ReactNode) => <View style={[styles.root, !visible(kind) && styles.hidden]}>{body}</View>;
   const ladder = pane("ladder", <LadderView plan={plan} playback={playback} selected={shown} onSelect={select} />);
   const packet = pane("packet", <InspectorView plan={plan} txId={shown} />);
+  const tables = pane("tables", <TablesView plan={plan} cursor={cursor} />);
   return (
     <View style={styles.root}>
-      {!wide && <ViewTabs views={["scheme", "ladder", "packet"]} value={phoneView} onChange={setPhoneView} theme={theme} />}
+      {!wide && <ViewTabs views={["scheme", "ladder", "packet", "tables"]} value={phoneView} onChange={setPhoneView} theme={theme} />}
       {wide ? (
         <View style={styles.side}>
-          {pane("scheme", <Stage plan={plan} clock={playback.clock} />)}
+          {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
           <View style={styles.root}>
-            <ViewTabs views={["ladder", "packet"]} value={sideView} onChange={setSideView} theme={theme} />
+            <ViewTabs views={["ladder", "packet", "tables"]} value={sideView} onChange={setSideView} theme={theme} />
             {ladder}
             {packet}
+            {tables}
           </View>
         </View>
       ) : (
         <View style={styles.root}>
-          {pane("scheme", <Stage plan={plan} clock={playback.clock} />)}
+          {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
           {ladder}
           {packet}
+          {tables}
         </View>
       )}
       <Legend plan={plan} theme={theme} />
@@ -165,7 +172,7 @@ export function SimulationView({ plan }: { plan: Plan }) {
 }
 
 /** Схема с точками-пакетами в момент `clock`; масштаб и сдвиг — жестами. */
-function Stage({ plan, clock }: { plan: Plan; clock: SharedValue<number> }) {
+function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>; event: PlanEvent | undefined }) {
   const theme = useTheme();
   const size = useSharedValue({ width: 0, height: 0 });
 
@@ -213,6 +220,8 @@ function Stage({ plan, clock }: { plan: Plan; clock: SharedValue<number> }) {
   const labelsStyle = useAnimatedStyle(() => ({ transform: transform.value }));
 
   const a11y = t("sim.a11y", { devices: plan.devices.map((d) => d.name).join(", ") });
+  const dev = event ? plan.devices.find((d) => d.id === event.deviceId) : undefined;
+  const bubbleAt = useMemo(() => (dev ? { x: dev.x, y: dev.y } : null), [dev]);
 
   return (
     <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={a11y}>
@@ -238,6 +247,16 @@ function Stage({ plan, clock }: { plan: Plan; clock: SharedValue<number> }) {
               </Text>
             ))}
           </Animated.View>
+          <StepBubble
+            text={event ? formatReason(event.reason, NETSIM_I18N_RU) : ""}
+            at={bubbleAt}
+            bounds={bounds}
+            size={size}
+            panX={panX}
+            panY={panY}
+            zoom={zoom}
+            theme={theme}
+          />
         </View>
       </GestureDetector>
     </View>
@@ -267,7 +286,7 @@ const styles = StyleSheet.create({
   side: { flex: 1, flexDirection: "row", gap: 12 },
   hidden: { display: "none" },
   tabs: { flexDirection: "row", alignSelf: "flex-start", marginHorizontal: 16, marginTop: 8, borderWidth: 1.5, borderRadius: 18, padding: 2 },
-  tab: { minHeight: 36, paddingHorizontal: 16, borderRadius: 16, justifyContent: "center" },
+  tab: { minHeight: 36, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" },
   tabText: { fontSize: 14, fontWeight: "600" },
   stage: { flex: 1, overflow: "hidden" },
   fill: { flex: 1 },

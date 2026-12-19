@@ -1,7 +1,7 @@
 // B0.2: «план показа» симуляции — из готовой трассы netsim получаем, что и когда рисовать.
 // Чистые функции без React: считаются один раз на трассу, а кадр за кадром работает playback.ts.
 
-import { decodeFrame, type DeviceType, type Reason, type Simulation, type TraceEvent } from "@cryven/netsim";
+import { decodeFrame, type DeviceType, type NetworkState, type Reason, type Simulation, type TableChange, type TraceEvent } from "@cryven/netsim";
 
 /** Цвет пакета на схеме — по верхнему протоколу кадра. */
 export type PacketProtocol = "arp" | "icmp" | "ipv4" | "ethernet" | "unknown";
@@ -61,7 +61,10 @@ export interface PlanEvent {
   ms: number;
   /** Имя устройства для подписи (из топологии; нет устройства — его id). */
   device: string;
+  deviceId: string;
   reason: Reason;
+  /** Что это событие поменяло в таблицах устройства. */
+  changes: readonly TableChange[];
 }
 
 export interface PlanBounds {
@@ -82,6 +85,8 @@ export interface Plan {
   events: PlanEvent[];
   /** Байты отправленного кадра по txId — для инспектора (отдельно от txs: дорожки уходят в UI-поток). */
   frames: ReadonlyMap<number, Uint8Array>;
+  /** Таблицы устройств после события с этим номером в events; -1 — начальные. */
+  stateAt(index: number): NetworkState;
   /** Длина всего проигрывания, мс (с паузой в начале и в конце). */
   durationMs: number;
   bounds: PlanBounds;
@@ -108,7 +113,7 @@ export const PLAYBACK: PlaybackTiming = {
   idleMaxMs: 1200,
   leadInMs: 500,
   holdMs: 1500,
-  dropFadeMs: 400,
+  dropFadeMs: 900,
 };
 
 /** Разбор кадра ядром (`decodeFrame`) → главное о верхнем протоколе; вложенная копия в ICMP-ошибке не считается. */
@@ -270,10 +275,14 @@ export function buildPlan(simulation: Simulation, timing: PlaybackTiming = PLAYB
     tUs: e.tUs,
     ms: warp.toMs(e.tUs),
     device: byId.get(e.device)?.name ?? e.device,
+    deviceId: e.device,
     reason: e.reason,
+    changes: e.tableChanges ?? [],
   }));
+  // По контракту seq = номер события в трассе, поэтому номер в events и есть seq.
+  const stateAt = (index: number) => simulation.stateAt(index);
 
   const frames = new Map(pairs.flatMap(({ out }) => (out.bytes ? [[out.txId!, out.bytes] as const] : [])));
 
-  return { devices, links, txs, slots: assignSlots(txs, timing), events, frames, durationMs: warp.endMs, bounds };
+  return { devices, links, txs, slots: assignSlots(txs, timing), events, frames, stateAt, durationMs: warp.endMs, bounds };
 }

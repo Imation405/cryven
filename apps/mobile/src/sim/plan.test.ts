@@ -179,7 +179,9 @@ describe("buildPlan на фикстуре ping-via-router", () => {
     const names = new Map(simulation.topology.devices.map((d) => [d.id, d.name]));
     plan.events.forEach((e, i) => {
       const src = simulation.events[i]!;
-      expect([e.tUs, e.reason, e.device]).toEqual([src.tUs, src.reason, names.get(src.device)]);
+      expect([e.tUs, e.reason, e.device, e.deviceId]).toEqual([src.tUs, src.reason, names.get(src.device), src.device]);
+      expect(e.changes).toEqual(src.tableChanges ?? []);
+      expect(plan.stateAt(i)).toEqual(simulation.stateAt(src.seq));
       const prev = plan.events[i - 1];
       if (!prev) return;
       if (prev.tUs === e.tUs) expect(e.ms).toBe(prev.ms);
@@ -191,6 +193,8 @@ describe("buildPlan на фикстуре ping-via-router", () => {
       expect(at).toEqual([tx.startMs, tx.endMs]);
     }
     expect(plan.events[0]!.ms).toBe(PLAYBACK.leadInMs);
+    expect(plan.stateAt(-1)).toEqual(simulation.stateAt(-1));
+    expect(plan.events.filter((e) => e.changes.length > 0).map((e) => e.seq)).toEqual([4, 6, 8, 10, 17, 19]);
     expect(plan.events.at(-1)!.ms).toBeCloseTo(plan.durationMs - PLAYBACK.holdMs, 6);
   });
 
@@ -210,7 +214,7 @@ describe("buildPlan — крайние случаи", () => {
   it("отброшенный кадр: dropped, дорожка освобождается только после угасания", () => {
     const plan = buildPlan(sim([...tx(1, 0, 100, "drop"), ...tx(2, 110, 210)]));
     expect(plan.txs.map((t) => t.dropped)).toEqual([true, false]);
-    // пауза 10 мкс → idleMin (250 мс) < dropFade (400 мс): вторая точка — на новой дорожке
+    // пауза 10 мкс → idleMin (250 мс) < dropFade (900 мс): вторая точка — на новой дорожке
     expect(plan.slots).toHaveLength(2);
   });
 

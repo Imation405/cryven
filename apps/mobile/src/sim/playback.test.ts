@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanTx } from "./plan";
-import { FIT_MARGIN, fitToView, HIDDEN, legendColors, slotState } from "./playback";
+import { crossPath, FIT_MARGIN, fitToView, HIDDEN, legendColors, slotState } from "./playback";
 
 function tx(startMs: number, endMs: number, extra: Partial<PlanTx> = {}): PlanTx {
   return {
@@ -37,9 +37,10 @@ describe("slotState — точка дорожки в момент t", () => {
     }
   });
 
-  it("отброшенная — гаснет в конце линка красной, потом не видна", () => {
+  it("отброшенная — в момент отбрасывания крестик в конце линка, гаснет, потом не видна", () => {
     const dropped = [tx(100, 200, { dropped: true })];
-    expect(slotState(dropped, 200, FADE)).toMatchObject({ color: "arp", alpha: 1 });
+    expect(slotState(dropped, 199.9, FADE)).toMatchObject({ color: "arp", alpha: 1 });
+    expect(slotState(dropped, 200, FADE)).toEqual({ x: 100, y: 50, alpha: 1, color: "drop" });
     expect(slotState(dropped, 300, FADE)).toEqual({ x: 100, y: 50, alpha: 0.75, color: "drop" });
     expect(slotState(dropped, 200 + FADE, FADE)).toEqual(HIDDEN);
     expect(slotState(dropped, 300, 0)).toEqual(HIDDEN);
@@ -74,11 +75,17 @@ describe("fitToView — вся схема в холсте", () => {
 });
 
 describe("legendColors — только встречающиеся цвета", () => {
-  const plan = (txs: PlanTx[]) => ({ devices: [], links: [], txs, slots: [txs], events: [], frames: new Map(), durationMs: 0, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 } });
+  const plan = (txs: PlanTx[]) => ({ devices: [], links: [], txs, slots: [txs], events: [], frames: new Map(), stateAt: () => ({ devices: {} }), durationMs: 0, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 } });
 
   it("постоянный порядок, без повторов; отброшенный добавляет drop", () => {
     expect(legendColors(plan([tx(0, 1, { protocol: "icmp" }), tx(2, 3), tx(4, 5, { protocol: "icmp" })]))).toEqual(["arp", "icmp"]);
     expect(legendColors(plan([tx(0, 1, { protocol: "ipv4", dropped: true })]))).toEqual(["ipv4", "drop"]);
     expect(legendColors(plan([]))).toEqual([]);
+  });
+});
+
+describe("crossPath — крестик отброшенного кадра", () => {
+  it("две диагонали через центр", () => {
+    expect(crossPath(5)).toBe("M -5 -5 L 5 5 M -5 5 L 5 -5");
   });
 });
