@@ -1,0 +1,4 @@
+# canvaskit.wasm для Skia в вебе копирует `setup-skia-web public` (скрипт export:web)
+public/canvaskit.wasm
+dist-ios/
+ios/
