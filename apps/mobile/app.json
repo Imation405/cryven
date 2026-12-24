@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Cryven",
+    "slug": "cryven",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.dejaswyf.cryven",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.dejaswyf.cryven",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#020112"
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e641f426-eef8-4ce5-a96e-41b6b2f7d2ce"
+      }
+    },
+    "owner": "admin0791",
+    "updates": {
+      "url": "https://u.expo.dev/e641f426-eef8-4ce5-a96e-41b6b2f7d2ce"
+    }
+  }
+}
