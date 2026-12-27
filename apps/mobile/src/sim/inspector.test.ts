@@ -147,11 +147,21 @@ describe("hexColumns и txAt", () => {
     expect(hexColumns(10, 20, 36)).toBe(1);
   });
 
-  it("кадр на шкале: последняя начавшаяся передача", () => {
-    expect(txAt(plan.txs, 0)).toBe(-1);
-    expect(txAt(plan.txs, plan.txs[0]!.startMs)).toBe(0);
-    expect(txAt(plan.txs, plan.txs[3]!.startMs - 1)).toBe(2);
-    expect(txAt(plan.txs, 1e9)).toBe(plan.txs.length - 1);
+  it("шаг назад до первой отправки скрывает кадр даже при одинаковом времени", () => {
+    const first = plan.txs[0]!;
+    expect(plan.events[first.outSeq - 1]!.ms).toBe(first.startMs);
+    expect(txAt(plan.txs, first.outSeq)).toBe(0);
+    expect(txAt(plan.txs, first.outSeq - 1)).toBe(-1);
+    expect(txAt(plan.txs, -1)).toBe(-1);
+    expect(txAt(plan.txs, plan.txs[3]!.outSeq - 1)).toBe(2);
+    expect(txAt(plan.txs, plan.events.length - 1)).toBe(plan.txs.length - 1);
+  });
+
+  it("выбирает последний шаг отправки при одновременных кадрах в порядке txId", () => {
+    const tx = plan.txs[0]!;
+    const txs = [{ ...tx, txId: 1, outSeq: 4 }, { ...tx, txId: 2, outSeq: 3 }];
+    expect(txAt(txs, 3)).toBe(1);
+    expect(txAt(txs, 4)).toBe(0);
   });
 });
 

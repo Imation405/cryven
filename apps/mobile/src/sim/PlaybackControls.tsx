@@ -1,7 +1,7 @@
 // B0.3: панель времени под схемой — какое сейчас событие, шкала событий с перемоткой пальцем,
 // шаг назад / пуск-пауза / шаг вперёд и скорость. Значки — из View, без шрифтовых символов.
 import { NETSIM_I18N_RU } from "@cryven/netsim";
-import { Pressable, StyleSheet, Text, View, type AccessibilityActionEvent } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { t } from "../i18n";
@@ -132,21 +132,35 @@ function Scrubber({ plan, playback, theme, valueText }: { plan: Plan; playback: 
   );
 }
 
-export function PlaybackControls({ plan, playback }: { plan: Plan; playback: Playback }) {
-  const theme = useTheme();
-  const { cursor, playing, ended, speed } = playback.view;
+export function eventText(plan: Plan, cursor: number, short = false) {
   const total = plan.events.length;
   const event = cursor >= 0 ? plan.events[cursor] : undefined;
   const status = event
-    ? t("sim.event", { n: cursor + 1, total, time: formatSimTime(event.tUs) })
+    ? t(short ? "sim.eventShort" : "sim.event", { n: cursor + 1, total, time: formatSimTime(event.tUs) })
     : t("sim.start", { total });
   const detail = event ? t("sim.eventText", { device: event.device, text: formatReason(event.reason, NETSIM_I18N_RU) }) : "";
+  return { status, detail };
+}
+
+export function PlaybackControls({ plan, playback, compact, onDetails }: {
+  plan: Plan; playback: Playback; compact: boolean; onDetails: () => void;
+}) {
+  const theme = useTheme();
+  const { cursor, playing, ended, speed } = playback.view;
+  const { height, width, fontScale } = useWindowDimensions();
+  const horizontal = height < 540 && width >= 600;
+  const { status, detail } = eventText(plan, cursor, horizontal || width < 360 * fontScale);
 
   return (
-    <View style={styles.root}>
-      <Text style={[styles.status, { color: theme.text }]} accessibilityLiveRegion="polite">{status}</Text>
-      <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={3}>{detail}</Text>
-      <Scrubber plan={plan} playback={playback} theme={theme} valueText={status} />
+    <View style={[styles.root, { borderTopColor: theme.sim.track }, horizontal && styles.horizontal]}>
+      <View style={horizontal && styles.timeline}>
+        <Pressable onPress={onDetails} style={styles.info} accessibilityRole="button">
+          <Text style={[styles.status, { color: theme.text }]} accessibilityLiveRegion="polite">{status}</Text>
+          <Text style={[styles.details, { color: theme.sim.accent }]}>{t("sim.details")}</Text>
+        </Pressable>
+        {!compact && <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={3}>{detail}</Text>}
+        <Scrubber plan={plan} playback={playback} theme={theme} valueText={status} />
+      </View>
       <View style={styles.row}>
         <IconButton icon="back" label={t("sim.stepBack")} onPress={() => playback.step(-1)} theme={theme} />
         <IconButton
@@ -172,8 +186,12 @@ export function PlaybackControls({ plan, playback }: { plan: Plan; playback: Pla
 }
 
 const styles = StyleSheet.create({
-  root: { paddingHorizontal: 16, paddingBottom: 12, gap: 4 },
-  status: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  root: { paddingHorizontal: 16, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  horizontal: { flexDirection: "row", alignItems: "center", gap: 16, paddingBottom: 0 },
+  timeline: { flex: 1 },
+  info: { flexDirection: "row", minHeight: 40, alignItems: "center", justifyContent: "space-between", gap: 6 },
+  details: { fontSize: 14, fontWeight: "600" },
+  status: { flexShrink: 1, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
   // Три строки места всегда — панель не прыгает от длины текста.
   detail: { fontSize: 14, lineHeight: 19, minHeight: 57 },
   scrubber: { height: TRACK_H, justifyContent: "center", marginHorizontal: THUMB / 2 },

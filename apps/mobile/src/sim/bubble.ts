@@ -24,10 +24,20 @@ export const BUBBLE = {
 } as const;
 
 /** Точка схемы на экране: то же преобразование, что у холста (вписать + сдвиг + масштаб). */
-export function toScreen(x: number, y: number, fit: Fit, width: number, height: number, panX: number, panY: number, zoom: number): { x: number; y: number; scale: number } {
+export function toScreen(x: number, y: number, fit: Fit, width: number, height: number, panX: number, panY: number, zoom: number, anchorX = width / 2): { x: number; y: number; scale: number } {
   "worklet";
   const scale = fit.scale * zoom;
-  return { x: width / 2 + panX + (x - fit.cx) * scale, y: height / 2 + panY + (y - fit.cy) * scale, scale };
+  return { x: anchorX + panX + (x - fit.cx) * scale, y: height / 2 + panY + (y - fit.cy) * scale, scale };
+}
+
+/** В столбце выноска стоит сбоку, чтобы не перекрывать соседние устройства и путь пакета. */
+export function sideBubble(sx: number, sy: number, scale: number, w: number, h: number, width: number, height: number) {
+  "worklet";
+  const left = sx + 32 * scale + BUBBLE.gap;
+  if (left + w > width - BUBBLE.margin || h > height - 2 * BUBBLE.margin) return null;
+  const top = Math.max(BUBBLE.margin, Math.min(sy - h / 2, height - h - BUBBLE.margin));
+  const tailY = Math.max(BUBBLE.tailInset, Math.min(sy - top, h - BUBBLE.tailInset));
+  return { left, top, tailX: 0, tailY };
 }
 
 /** Облачко размером w×h у устройства в точке (sx, sy) экрана при масштабе scale на холсте width×height. */

@@ -11,19 +11,22 @@ import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
 import { buildPlan, type Plan, type PlanDevice, type PlanEvent } from "./plan";
-import { PlaybackControls } from "./PlaybackControls";
+import { PlaybackControls, eventText } from "./PlaybackControls";
+import { SimulationMenu } from "./SimulationMenu";
 import type { LadderArrow } from "./ladder";
 import { InspectorView } from "./InspectorView";
 import { txAt } from "./inspector";
 import { LadderView } from "./LadderView";
 import { Packet } from "./Packet";
-import { fitToView, legendColors, type PacketColor } from "./playback";
+import { legendColors, type PacketColor } from "./playback";
+import { toScreen } from "./bubble";
+import { layoutStage, limitPan } from "./stage";
 import { StepBubble } from "./StepBubble";
 import { TablesView } from "./TablesView";
 import { formatReason } from "./text";
 import { usePlayback } from "./usePlayback";
 
-const LABEL_W = 120;
+const LABEL_W = 88;
 const LABEL_TOP = 28;
 const STROKE = 2.5;
 
@@ -37,18 +40,23 @@ const LEGEND_KEYS: Record<PacketColor, TextKey> = {
 };
 
 /** Значок устройства по типу; координаты — центр. */
-function DeviceIcon({ d, sim }: { d: PlanDevice; sim: Theme["sim"] }) {
+function DeviceIcon({ d, sim, active }: { d: PlanDevice; sim: Theme["sim"]; active: boolean }) {
   const { x, y } = d;
-  const fill = sim.deviceFill;
-  const line = sim.deviceStroke;
+  const fill = active ? sim.highlight : sim.deviceFill;
+  const line = active ? sim.accent : sim.deviceStroke;
   switch (d.type) {
     case "router":
       return (
         <Group>
           <Circle cx={x} cy={y} r={22} color={fill} />
           <Circle cx={x} cy={y} r={22} color={line} style="stroke" strokeWidth={STROKE} />
-          <Line p1={vec(x - 9, y - 9)} p2={vec(x + 9, y + 9)} color={line} strokeWidth={STROKE} />
-          <Line p1={vec(x - 9, y + 9)} p2={vec(x + 9, y - 9)} color={line} strokeWidth={STROKE} />
+          {[-1, 1].map((dir) => (
+            <Group key={dir}>
+              <Line p1={vec(x - 12, y - dir * 5)} p2={vec(x + 12, y - dir * 5)} color={line} strokeWidth={STROKE} />
+              <Line p1={vec(x + dir * 6, y - dir * 11)} p2={vec(x + dir * 12, y - dir * 5)} color={line} strokeWidth={STROKE} />
+              <Line p1={vec(x + dir * 6, y + dir)} p2={vec(x + dir * 12, y - dir * 5)} color={line} strokeWidth={STROKE} />
+            </Group>
+          ))}
         </Group>
       );
     case "switch_l2":
@@ -57,8 +65,9 @@ function DeviceIcon({ d, sim }: { d: PlanDevice; sim: Theme["sim"] }) {
         <Group>
           <RoundedRect x={x - 30} y={y - 15} width={60} height={30} r={6} color={fill} />
           <RoundedRect x={x - 30} y={y - 15} width={60} height={30} r={6} color={line} style="stroke" strokeWidth={STROKE} />
-          <Line p1={vec(x - 16, y - 5)} p2={vec(x + 16, y - 5)} color={line} strokeWidth={STROKE} />
-          <Line p1={vec(x - 16, y + 5)} p2={vec(x + 16, y + 5)} color={line} strokeWidth={STROKE} />
+          {[-18, -6, 6, 18].map((dx) => (
+            <RoundedRect key={dx} x={x + dx - 4} y={y - 4} width={8} height={8} r={1.5} color={line} />
+          ))}
         </Group>
       );
     case "cloud":
@@ -74,6 +83,7 @@ function DeviceIcon({ d, sim }: { d: PlanDevice; sim: Theme["sim"] }) {
         <Group>
           <RoundedRect x={x - 22} y={y - 18} width={44} height={30} r={5} color={fill} />
           <RoundedRect x={x - 22} y={y - 18} width={44} height={30} r={5} color={line} style="stroke" strokeWidth={STROKE} />
+          <Line p1={vec(x, y + 12)} p2={vec(x, y + 18)} color={line} strokeWidth={STROKE} />
           <Line p1={vec(x - 10, y + 18)} p2={vec(x + 10, y + 18)} color={line} strokeWidth={STROKE} />
         </Group>
       );
@@ -99,6 +109,7 @@ const VIEW_KEYS: Record<ViewKind, TextKey> = { scheme: "sim.view.scheme", ladder
 const SIDE_BY_SIDE = 760;
 
 function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[]; value: ViewKind; onChange: (v: ViewKind) => void; theme: Theme }) {
+  const narrow = useWindowDimensions().width < 350;
   return (
     <View style={[styles.tabs, { borderColor: theme.sim.track }]} accessibilityRole="tablist">
       {views.map((kind) => {
@@ -111,7 +122,7 @@ function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[
             aria-selected={active}
             style={[styles.tab, active && { backgroundColor: theme.sim.accent }]}
           >
-            <Text style={[styles.tabText, { color: active ? theme.sim.onAccent : theme.text }]}>{t(VIEW_KEYS[kind])}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabText, narrow && styles.smallTab, { color: active ? theme.sim.onAccent : theme.text }]}>{t(VIEW_KEYS[kind])}</Text>
           </Pressable>
         );
       })}
@@ -122,51 +133,60 @@ function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[
 export function SimulationView({ plan }: { plan: Plan }) {
   const theme = useTheme();
   const playback = usePlayback(plan);
-  const wide = useWindowDimensions().width >= SIDE_BY_SIDE;
-  const [phoneView, setPhoneView] = useState<ViewKind>("scheme");
-  const [sideView, setSideView] = useState<ViewKind>("ladder");
+  const { width, height } = useWindowDimensions();
+  const wide = width >= SIDE_BY_SIDE && height >= 540;
+  const [view, setView] = useState<ViewKind>("scheme");
+  const active = wide && view === "scheme" ? "ladder" : view;
+  const [menu, setMenu] = useState(false);
+  const showMenu = (open: boolean) => {
+    playback.suspend(open);
+    setMenu(open);
+  };
+  const changeView = (kind: ViewKind) => {
+    if (kind === "packet" && active !== kind) playback.pause();
+    setView(kind);
+  };
   // Кадр в инспекторе и на лестнице: выбранный нажатием, пока время стоит на его отправке, иначе —
   // последний начавшийся к текущему событию.
   const [pick, setPick] = useState<{ txId: number; cursor: number } | null>(null);
   const { cursor } = playback.view;
   const event = cursor >= 0 ? plan.events[cursor] : undefined;
-  const current = txAt(plan.txs, cursor >= 0 ? plan.events[cursor]!.ms : -1);
+  const current = txAt(plan.txs, cursor);
   const shown = pick && pick.cursor === cursor ? pick.txId : current >= 0 ? plan.txs[current]!.txId : null;
   const select = (a: LadderArrow) => {
     setPick({ txId: a.txId, cursor: a.eventIndex });
     if (a.eventIndex >= 0) playback.seek(a.eventIndex);
-    if (wide) setSideView("packet");
-    else setPhoneView("packet");
+    setView("packet");
   };
   // Скрытые представления остаются смонтированными — масштаб схемы и прокрутка не сбрасываются.
-  const visible = (kind: ViewKind) => (wide ? kind === "scheme" || kind === sideView : kind === phoneView);
+  const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
   const pane = (kind: ViewKind, body: ReactNode) => <View style={[styles.root, !visible(kind) && styles.hidden]}>{body}</View>;
   const ladder = pane("ladder", <LadderView plan={plan} playback={playback} selected={shown} onSelect={select} />);
   const packet = pane("packet", <InspectorView plan={plan} txId={shown} />);
   const tables = pane("tables", <TablesView plan={plan} cursor={cursor} />);
   return (
     <View style={styles.root}>
-      {!wide && <ViewTabs views={["scheme", "ladder", "packet", "tables"]} value={phoneView} onChange={setPhoneView} theme={theme} />}
-      {wide ? (
-        <View style={styles.side}>
-          {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
-          <View style={styles.root}>
-            <ViewTabs views={["ladder", "packet", "tables"]} value={sideView} onChange={setSideView} theme={theme} />
-            {ladder}
-            {packet}
-            {tables}
+      <View style={styles.header}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: theme.text, fontSize: width < 350 ? 18 : 21 }]} accessibilityRole="header">{t("sim.title")}</Text>
+        <Pressable onPress={() => showMenu(true)} accessibilityRole="button" accessibilityLabel={t("sim.menu")} style={styles.more}>
+          <View style={[styles.dots, { backgroundColor: theme.sim.deviceFill }]}>
+            {[0, 1, 2].map((i) => <View key={i} style={[styles.dot, { backgroundColor: theme.text }]} />)}
           </View>
-        </View>
-      ) : (
-        <View style={styles.root}>
-          {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
+        </Pressable>
+      </View>
+      {!wide && <ViewTabs views={["scheme", "ladder", "packet", "tables"]} value={active} onChange={changeView} theme={theme} />}
+      <View style={wide ? styles.side : styles.root}>
+        {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
+        <View style={[styles.root, active === "scheme" && styles.hidden]}>
+          {wide && <ViewTabs views={["ladder", "packet", "tables"]} value={active} onChange={changeView} theme={theme} />}
           {ladder}
           {packet}
           {tables}
         </View>
-      )}
-      <Legend plan={plan} theme={theme} />
-      <PlaybackControls plan={plan} playback={playback} />
+      </View>
+      {(wide || active === "scheme" || active === "ladder") && height >= 540 && <Legend plan={plan} theme={theme} />}
+      <PlaybackControls plan={plan} playback={playback} compact={wide || height < 650 || active === "scheme" || active === "packet"} onDetails={() => showMenu(true)} />
+      {menu && <SimulationMenu {...eventText(plan, cursor)} onClose={() => showMenu(false)} />}
     </View>
   );
 }
@@ -174,23 +194,28 @@ export function SimulationView({ plan }: { plan: Plan }) {
 /** Схема с точками-пакетами в момент `clock`; масштаб и сдвиг — жестами. */
 function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>; event: PlanEvent | undefined }) {
   const theme = useTheme();
-  const size = useSharedValue({ width: 0, height: 0 });
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
+  const { devices, links, slots, vertical, fit, anchorX, spanX, spanY } = useMemo(
+    () => layoutStage(plan, width, height), [plan, width, height],
+  );
 
   // Масштаб и сдвиг поверх «вписать схему в холст».
   const zoom = useSharedValue(1);
   const startZoom = useSharedValue(1);
-  const panX = useSharedValue(0);
-  const panY = useSharedValue(0);
+  const offset = useSharedValue({ x: 0, y: 0 });
+  const shift = useDerivedValue(() => ({
+    x: limitPan(offset.value.x, anchorX, width, spanX, zoom.value),
+    y: limitPan(offset.value.y, height / 2, height, spanY, zoom.value),
+  }));
   const start = useSharedValue({ x: 0, y: 0 });
   const pan = usePanGesture({
     onActivate: () => {
       "worklet";
-      start.value = { x: panX.value, y: panY.value };
+      start.value = shift.value;
     },
     onUpdate: (e) => {
       "worklet";
-      panX.value = start.value.x + e.translationX;
-      panY.value = start.value.y + e.translationY;
+      offset.value = { x: start.value.x + e.translationX, y: start.value.y + e.translationY };
     },
   });
   const pinch = usePinchGesture({
@@ -205,43 +230,43 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
   });
   const gesture = useSimultaneousGestures(pan, pinch);
 
-  const bounds = plan.bounds;
-  const transform = useDerivedValue(() => {
-    const fit = fitToView(bounds, size.value.width, size.value.height);
-    return [
-      { translateX: size.value.width / 2 + panX.value },
-      { translateY: size.value.height / 2 + panY.value },
-      { scale: fit.scale * zoom.value },
-      { translateX: -fit.cx },
-      { translateY: -fit.cy },
-    ];
-  });
+  const origin = useDerivedValue(() => toScreen(0, 0, fit, width, height, shift.value.x, shift.value.y, zoom.value, anchorX));
+  const transform = useDerivedValue(() => [
+    { translateX: origin.value.x }, { translateY: origin.value.y }, { scale: origin.value.scale },
+  ]);
   // Подписи — обычный текст (читается экранным диктором), с тем же преобразованием, что и холст.
   const labelsStyle = useAnimatedStyle(() => ({ transform: transform.value }));
 
   const a11y = t("sim.a11y", { devices: plan.devices.map((d) => d.name).join(", ") });
-  const dev = event ? plan.devices.find((d) => d.id === event.deviceId) : undefined;
+  const dev = event ? devices.find((d) => d.id === event.deviceId) : undefined;
   const bubbleAt = useMemo(() => (dev ? { x: dev.x, y: dev.y } : null), [dev]);
 
   return (
     <View style={styles.stage} accessible accessibilityRole="image" accessibilityLabel={a11y}>
       <GestureDetector gesture={gesture}>
-        <View style={styles.fill}>
-          <Canvas style={StyleSheet.absoluteFill} onSize={size}>
+        <View style={styles.fill} onLayout={({ nativeEvent: { layout } }) => {
+          if (layout.width > 0 && layout.height > 0) setSize({ width: layout.width, height: layout.height });
+        }}>
+          <Canvas style={StyleSheet.absoluteFill}>
             <Group transform={transform}>
-              {plan.links.map((l, i) => (
+              {links.map((l, i) => (
                 <Line key={i} p1={vec(l.ax, l.ay)} p2={vec(l.bx, l.by)} color={theme.sim.link} strokeWidth={3} />
               ))}
-              {plan.devices.map((d) => <DeviceIcon key={d.id} d={d} sim={theme.sim} />)}
-              {plan.slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} />)}
+              {devices.map((d) => <DeviceIcon key={d.id} d={d} sim={theme.sim} active={d === dev} />)}
+              {slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} />)}
             </Group>
           </Canvas>
           <Animated.View style={[StyleSheet.absoluteFill, styles.labels, labelsStyle]}>
-            {plan.devices.map((d) => (
+            {devices.map((d) => (
               <Text
                 key={d.id}
                 numberOfLines={1}
-                style={[styles.label, { left: d.x - LABEL_W / 2, top: d.y + LABEL_TOP, color: theme.text }]}
+                style={[
+                  styles.label, { color: d === dev ? theme.sim.accent : theme.text },
+                  vertical
+                    ? { left: d.x - LABEL_W - 40, top: d.y - 11, textAlign: "right" }
+                    : { left: d.x - LABEL_W / 2, top: d.y + LABEL_TOP },
+                ]}
               >
                 {d.name}
               </Text>
@@ -250,11 +275,10 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
           <StepBubble
             text={event ? formatReason(event.reason, NETSIM_I18N_RU) : ""}
             at={bubbleAt}
-            bounds={bounds}
-            size={size}
-            panX={panX}
-            panY={panY}
-            zoom={zoom}
+            origin={origin}
+            width={width}
+            height={height}
+            vertical={vertical}
             theme={theme}
           />
         </View>
@@ -272,8 +296,6 @@ export function SimulationScreen() {
   }, []);
   return (
     <View style={styles.root}>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">{t("sim.title")}</Text>
-      <Text style={[styles.hint, { color: theme.muted }]}>{t("sim.hint")}</Text>
       {loaded.ok
         ? <SimulationView plan={loaded.plan} />
         : <Text style={[styles.hint, { color: theme.sim.packet.drop }]}>{t("sim.error", { error: loaded.error })}</Text>}
@@ -285,14 +307,19 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   side: { flex: 1, flexDirection: "row", gap: 12 },
   hidden: { display: "none" },
-  tabs: { flexDirection: "row", alignSelf: "flex-start", marginHorizontal: 16, marginTop: 8, borderWidth: 1.5, borderRadius: 18, padding: 2 },
-  tab: { minHeight: 36, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" },
-  tabText: { fontSize: 14, fontWeight: "600" },
+  tabs: { flexDirection: "row", marginHorizontal: 12, marginVertical: 6, borderWidth: 1, borderRadius: 16, padding: 3 },
+  tab: { flex: 1, minHeight: 42, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  tabText: { fontSize: 15, fontWeight: "600" },
+  smallTab: { fontSize: 13 },
   stage: { flex: 1, overflow: "hidden" },
   fill: { flex: 1 },
   labels: { pointerEvents: "none", transformOrigin: "left top" },
-  label: { position: "absolute", width: LABEL_W, textAlign: "center", fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 22, fontWeight: "600", paddingHorizontal: 16, paddingTop: 12 },
+  label: { position: "absolute", width: LABEL_W, textAlign: "center", fontSize: 17, lineHeight: 22, fontWeight: "700" },
+  header: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10 },
+  title: { flex: 1, fontWeight: "700" },
+  more: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, width: 34, height: 34, borderRadius: 17 },
+  dot: { width: 4, height: 4, borderRadius: 2 },
   hint: { fontSize: 14, paddingHorizontal: 16, paddingTop: 4 },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: 16, paddingVertical: 12 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },

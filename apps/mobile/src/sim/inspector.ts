@@ -99,10 +99,12 @@ export function hexColumns(width: number, cellW: number, offsetW: number): numbe
   return Math.max(1, fit);
 }
 
-/** Последняя передача, начавшаяся не позже ms (txs отсортированы по началу); -1 — ещё ни одной. */
-export function txAt(txs: readonly PlanTx[], ms: number): number {
+/** В один момент бывает несколько событий. Не показываем отправку до её шага. */
+export function txAt(txs: readonly PlanTx[], cursor: number): number {
   let found = -1;
-  for (let i = 0; i < txs.length && txs[i]!.startMs <= ms; i++) found = i;
+  for (const [i, tx] of txs.entries()) {
+    if (tx.outSeq <= cursor && (found < 0 || tx.outSeq > txs[found]!.outSeq)) found = i;
+  }
   return found;
 }
 

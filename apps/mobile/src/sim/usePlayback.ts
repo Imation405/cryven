@@ -22,6 +22,9 @@ export interface Playback {
   /** Времена показа событий (для шкалы). */
   eventMs: readonly number[];
   togglePlay(): void;
+  pause(): void;
+  /** Меню приостанавливает часы, сохраняя режим воспроизведения. */
+  suspend(value: boolean): void;
   step(dir: 1 | -1): void;
   /** Встать на событие с этим номером (пауза). */
   seek(index: number): void;
@@ -36,11 +39,12 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
   const clock = useSharedValue(0);
   const cursor = useSharedValue(-1);
   const playing = useSharedValue(autoplay);
+  const suspended = useSharedValue(false);
   const speed = useSharedValue(1);
   const [view, setView] = useState<PlaybackView>({ cursor: -1, playing: autoplay, ended: false, speed: 1 });
 
   useFrameCallback((frame) => {
-    if (!playing.value) return;
+    if (!playing.value || suspended.value) return;
     const next = advance(clock.value, frame.timeSincePreviousFrame ?? 0, speed.value, duration);
     clock.value = next.clock;
     cursor.value = eventIndexAt(eventMs, next.clock);
@@ -96,6 +100,8 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
     view,
     eventMs,
     togglePlay: () => scheduleOnUI(actions.toggle),
+    pause: () => { playing.value = false; },
+    suspend: (value) => { suspended.value = value; },
     step: (dir) => scheduleOnUI(actions.stepWorklet, dir),
     seek: (index) => scheduleOnUI(actions.seekWorklet, index),
     cycleSpeed: () => {
