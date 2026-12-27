@@ -18,7 +18,8 @@ const HEADER_H = 28;
 const NAME_W = 96;
 const CROSS = 6;
 
-export function LadderView({ plan, playback, selected, onSelect }: {
+export function LadderView({ visible, plan, playback, selected, onSelect }: {
+  visible: boolean;
   plan: Plan;
   playback: Playback;
   /** txId выбранной стрелки. */
@@ -65,7 +66,9 @@ export function LadderView({ plan, playback, selected, onSelect }: {
   });
 
   return (
-    <View style={styles.root} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+    <View style={styles.root} onLayout={({ nativeEvent: { layout } }) => {
+      if (layout.width > 0) setWidth(Math.round(layout.width));
+    }}>
       <View style={styles.header}>
         {ladder?.columns.map((c) => (
           <Text key={c.id} numberOfLines={1} style={[styles.name, { left: c.x - NAME_W / 2, color: theme.text }]}>{c.name}</Text>
@@ -82,7 +85,7 @@ export function LadderView({ plan, playback, selected, onSelect }: {
         {ladder && (
           <GestureDetector gesture={tap}>
             <View style={[styles.content, { width: ladder.width, height: ladder.height }]}>
-              <Canvas style={StyleSheet.absoluteFill}>
+              {visible && <Canvas style={StyleSheet.absoluteFill}>
                 {ladder.columns.map((c) => (
                   <Line key={c.id} p1={vec(c.x, 0)} p2={vec(c.x, ladder.height)} color={theme.sim.track} strokeWidth={1.5} />
                 ))}
@@ -105,7 +108,7 @@ export function LadderView({ plan, playback, selected, onSelect }: {
                   <Path key={a.txId} path={arrowHead(a)} color={theme.sim.packet[a.protocol]} />
                 ))}
                 {ladder.slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} r={5} />)}
-              </Canvas>
+              </Canvas>}
               {ladder.arrows.map((a) => (
                 <Text
                   key={a.txId}

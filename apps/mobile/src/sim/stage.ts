@@ -1,6 +1,26 @@
 import type { Plan } from "./plan";
 import { fitToView } from "./playback";
 import { clamp } from "../demo/motion";
+import { BUBBLE } from "./bubble";
+
+/** Нулевой сдвиг и 1× означают вписывание в текущий холст, в том числе после поворота. */
+export const FIT_CAMERA = { x: 0, y: 0, zoom: 1 };
+
+/** Текст позиционируется по центру значка, но сохраняет размер при масштабировании схемы. */
+export function labelPosition(x: number, y: number, scale: number, vertical: boolean) {
+  "worklet";
+  return vertical
+    ? { x: x - BUBBLE.iconHalfW * scale - BUBBLE.labelGapX - BUBBLE.labelW, y: y - BUBBLE.labelH / 2 }
+    : { x: x - BUBBLE.labelW / 2, y: y + BUBBLE.iconHalf * scale + BUBBLE.labelGapY };
+}
+
+/** В столбце оставляем место для подписи слева и края значка справа. */
+export function columnPan(offset: number, anchor: number, width: number, scale: number) {
+  "worklet";
+  const left = BUBBLE.labelW + BUBBLE.labelGapX + BUBBLE.iconHalfW * scale + 4;
+  const right = width - BUBBLE.iconHalfW * scale - 4;
+  return clamp(anchor + offset, Math.min(left, right), right) - anchor;
+}
 
 /** Увеличенную схему можно прокрутить до крайних узлов. После уменьшения она останется видна. */
 export function limitPan(offset: number, anchor: number, size: number, span: number, zoom: number) {

@@ -34,7 +34,7 @@ function rowTitle(r: InspectorRow): string {
   return r.kind === "layer" ? `${layerName(r)} · ${bytesText(r.lengthBits / 8)}` : t("inspector.row", { name: fieldName(r.path), value: r.display });
 }
 
-/** Hex-панель: 16 (или 8) байт в строке; нажатие на байт — onByte(номер). */
+/** На телефоне — 8 байт в строке, на широком экране — 16. */
 function HexPanel({ bytes, marked, changed, onByte, theme, grid }: {
   bytes: Uint8Array;
   marked: [number, number] | null;
@@ -96,14 +96,16 @@ function HexPanel({ bytes, marked, changed, onByte, theme, grid }: {
 }
 
 /** Карточка выбранного поля: путь, значение и биты (для полей до 4 байт). */
-function FieldCard({ row, bytes, theme, inline }: { row: InspectorRow | undefined; bytes: Uint8Array; theme: Theme; inline?: boolean }) {
+function FieldCard({ row, bytes, theme, inline, hideTitle }: {
+  row: InspectorRow | undefined; bytes: Uint8Array; theme: Theme; inline?: boolean; hideTitle?: boolean;
+}) {
   if (!row) return <Text style={[styles.cardHint, { color: theme.muted }]}>{t("inspector.pick")}</Text>;
   const bits = row.kind === "field" ? fieldBits(bytes, row) : null;
   const title = row.kind === "layer" ? rowTitle(row) : t("inspector.path", { layer: layerName(row), name: rowTitle(row) });
   const range = inline && row.kind === "field" ? byteRange(row) : null;
   return (
     <View style={styles.card}>
-      <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
+      {!hideTitle && <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>}
       {range && (
         <Text style={[styles.bits, { color: theme.text }]}>
           {range[0].toString(16).padStart(4, "0")} · {[...bytes.subarray(range[0], range[1] + 1)].map((b) => b.toString(16).padStart(2, "0")).join(" ")}
@@ -116,7 +118,7 @@ function FieldCard({ row, bytes, theme, inline }: { row: InspectorRow | undefine
             <Text key={bi}>
               {byte.map((c, k) => (
                 <Text key={k} style={c.inField ? { color: theme.sim.accent, fontWeight: "700" } : undefined}>
-                  {k === 4 ? ` ${c.bit}` : c.bit}
+                  {k === 4 ? `\u00a0${c.bit}` : c.bit}
                 </Text>
               ))}
               {bi < bits.length - 1 ? "  " : ""}
@@ -150,20 +152,34 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
   }, [comparing, pair, plan, rows, bytes]);
   const selected = picked.txId === shownId ? picked.row : -1;
   const select = (row: number) => setPicked({ txId: shownId, row });
+  const inList = (index: number) => {
+    const r = rows[index];
+    return !diff || (r?.kind === "field" && !r.embedded && diff.fields.changed.some((c) => c.path === r.path));
+  };
 
   // Выбор байта прокручивает список к полю.
   const scroll = useRef<ScrollViewInstance>(null);
   const rowY = useRef(new Map<number, number>());
-  const listY = useRef(0);
   const headerH = useRef(0);
   // На маленьком экране не закрепляем панель, если не останется места для битов и списка.
-  const pin = Math.ceil((bytes?.length ?? 0) / grid.cols) * grid.height + 220 * Math.max(1, fontScale) <= pane.height;
+  const hexHeight = Math.ceil((bytes?.length ?? 0) / grid.cols) * grid.height;
+  const pin = hexHeight + 240 * Math.max(1, fontScale) <= pane.height;
+  const revealRow = (y: number) => {
+    const top = headerH.current + (pin ? 0 : hexHeight);
+    scroll.current?.scrollTo({ y: Math.max(0, top + y - 8), animated: true });
+  };
   const pickByte = (i: number) => {
     const row = fieldAtByte(rows, i, selected);
     if (row < 0) return;
     select(row);
+    // В списке сравнения нет неизменённых полей. Их биты — сразу под HEX.
+    if (!inList(row)) {
+      if (!pin) scroll.current?.scrollTo({ y: headerH.current + hexHeight, animated: true });
+      return;
+    }
+    if (comparing && pin) return;
     const y = rowY.current.get(row);
-    if (!comparing && y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, (pin ? headerH.current : listY.current) + y - 8), animated: true });
+    if (y !== undefined) revealRow(y);
   };
 
   const tx = plan.txs.find((x) => x.txId === txId);
@@ -179,7 +195,10 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
       ref={scroll}
       style={styles.root}
       stickyHeaderIndices={pin ? [1] : []}
-      onLayout={({ nativeEvent: { layout } }) => setPane({ width: layout.width, height: layout.height })}
+      onLayout={({ nativeEvent: { layout } }) => {
+        // Скрытая вкладка имеет нулевой размер. Сохраняем сетку и позицию прокрутки.
+        if (layout.width > 0 && layout.height > 0) setPane({ width: layout.width, height: layout.height });
+      }}
     >
       <View style={styles.head} onLayout={(e) => { headerH.current = e.nativeEvent.layout.height; }}>
         <Text style={[styles.title, { color: theme.text }]}>{frameLabel(shownTx.summary)}</Text>
@@ -206,7 +225,7 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
       </View>
       <View style={[styles.sticky, { backgroundColor: theme.background, borderColor: theme.sim.track }]}>
         {pane.width > 0 && <HexPanel grid={grid} bytes={bytes} marked={row ? byteRange(row) : null} changed={diff?.bytes ?? new Set()} onByte={pickByte} theme={theme} />}
-        <FieldCard row={pin || comparing ? row : undefined} bytes={bytes} theme={theme} />
+        {(!row || pin || !inList(selected)) && <FieldCard row={row} bytes={bytes} theme={theme} />}
       </View>
       {!decoded.ok && <Text style={[styles.empty, { color: theme.sim.packet.drop }]}>{t("inspector.error", { error: decoded.error })}</Text>}
       {diff ? (
@@ -215,16 +234,24 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
           {diff.fields.changed.map((c) => {
             const k = rows.findIndex((r) => r.kind === "field" && r.path === c.path && !r.embedded);
             return (
-              <Pressable key={c.path} onPress={() => select(k)} accessibilityRole="button" aria-selected={k === selected} style={[styles.diffRow, k === selected && { backgroundColor: theme.sim.highlight }]}>
+              <Pressable
+                key={c.path}
+                onPress={() => select(k)}
+                onLayout={(e) => rowY.current.set(k, e.nativeEvent.layout.y)}
+                accessibilityRole="button"
+                aria-selected={k === selected}
+                style={[styles.diffRow, k === selected && { backgroundColor: theme.sim.highlight }]}
+              >
                 <Text style={[styles.rowText, { color: theme.text }]}>{t("inspector.path", { layer: layerName({ protocol: c.protocol, embedded: false }), name: fieldName(c.path) })}</Text>
                 <Text style={[styles.diffValue, { color: theme.text }]}>{c.before} → {c.after}</Text>
+                {!pin && k === selected && <FieldCard row={row} bytes={bytes} theme={theme} inline hideTitle />}
               </Pressable>
             );
           })}
           <Text style={[styles.rowText, styles.diffFoot, { color: theme.muted }]}>{t("inspector.unchanged", { n: diff.fields.unchanged })}</Text>
         </View>
       ) : (
-        <View style={styles.list} onLayout={(e) => { listY.current = e.nativeEvent.layout.y; }}>
+        <View style={styles.list}>
           {rows.map((r, k) => {
             const on = k === selected;
             const desc = on && r.kind === "field" ? NETSIM_I18N_RU[r.descKey] : undefined;
@@ -232,7 +259,12 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
               <Pressable
                 key={k}
                 onPress={() => select(k)}
-                onLayout={(e) => rowY.current.set(k, e.nativeEvent.layout.y)}
+                onLayout={({ nativeEvent: { layout } }) => {
+                  const oldY = rowY.current.get(k);
+                  rowY.current.set(k, layout.y);
+                  // При сворачивании предыдущего поля выбранная строка может уйти за край.
+                  if (on && oldY !== undefined && layout.y < oldY && layout.height > 0) revealRow(layout.y);
+                }}
                 accessibilityRole="button"
                 aria-selected={on}
                 style={[styles.row, { paddingLeft: 8 + r.depth * 14 }, on && { backgroundColor: theme.sim.highlight }]}
@@ -263,12 +295,12 @@ const styles = StyleSheet.create({
   modeText: { fontSize: 14, fontWeight: "600" },
   sticky: { paddingHorizontal: HEX_INSET, paddingVertical: 8, borderBottomWidth: 1 },
   hexLine: { flexDirection: "row", alignItems: "center" },
-  offset: { fontFamily: MONO, fontSize: 13 },
-  cell: { textAlign: "center", fontFamily: MONO, fontSize: 14, lineHeight: 21, borderRadius: 4 },
+  offset: { fontFamily: MONO, fontSize: 14 },
+  cell: { textAlign: "center", fontFamily: MONO, fontSize: 16, lineHeight: 26, borderRadius: 5 },
   card: { paddingTop: 6, gap: 2 },
   cardHint: { fontSize: 14, paddingTop: 6 },
   cardTitle: { fontSize: 15, fontWeight: "600" },
-  bits: { fontFamily: MONO, fontSize: 14 },
+  bits: { fontFamily: MONO, fontSize: 16, lineHeight: 23 },
   list: { paddingVertical: 4 },
   row: { paddingVertical: 8, paddingRight: 16, minHeight: 44, justifyContent: "center" },
   layerText: { fontSize: 17, fontWeight: "700" },

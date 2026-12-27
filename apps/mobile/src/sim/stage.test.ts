@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BUBBLE, sideBubble, toScreen } from "./bubble";
 import { buildPlan } from "./plan";
 import { slotState } from "./playback";
-import { layoutStage, limitPan } from "./stage";
+import { columnPan, FIT_CAMERA, labelPosition, layoutStage, limitPan } from "./stage";
 
 const fx = fixtures.pingViaRouter();
 if (!fx.ok) throw new Error(fx.error);
@@ -27,6 +27,37 @@ describe("схема ping на iPhone", () => {
       }
     },
   );
+
+  it.each([[320, 320], [390, 490], [430, 580], [760, 150]])(
+    "после вписывания все подписи и крайние устройства помещаются на %i × %i", (w, h) => {
+      const { fit, devices, anchorX, vertical } = layoutStage(plan, w, h);
+      const camera = FIT_CAMERA;
+      const shift = vertical ? columnPan(camera.x, anchorX, w, camera.zoom) : camera.x;
+      for (const d of devices) {
+        const p = toScreen(d.x, d.y, fit, w, h, shift, camera.y, camera.zoom, anchorX);
+        const label = labelPosition(p.x, p.y, p.scale, vertical);
+        expect(label.x).toBeGreaterThanOrEqual(0);
+        expect(label.x + BUBBLE.labelW).toBeLessThanOrEqual(w);
+        expect(label.y).toBeGreaterThanOrEqual(0);
+        expect(label.y + BUBBLE.labelH).toBeLessThanOrEqual(h);
+        expect(p.y + BUBBLE.iconHalf * p.scale).toBeLessThanOrEqual(h);
+        if (vertical) expect(label.x + BUBBLE.labelW).toBeLessThan(p.x - 32 * p.scale);
+        else expect(label.y).toBeGreaterThan(p.y + 24 * p.scale);
+      }
+    },
+  );
+
+  it.each([0.5, 1, 2, 4])("при сдвиге к краю подпись не теряется и не касается значка при %s×", (zoom) => {
+    const { anchorX } = layoutStage(plan, 390, 490);
+    for (const dx of [-1000, 0, 1000]) {
+      const x = anchorX + columnPan(dx, anchorX, 390, zoom);
+      const label = labelPosition(x, 100, zoom, true);
+      expect(label.x).toBeGreaterThanOrEqual(0);
+      expect(label.x + BUBBLE.labelW).toBeLessThan(x - 32 * zoom);
+      expect(x + 32 * zoom).toBeLessThan(390);
+      expect(label.y + BUBBLE.labelH / 2).toBe(100);
+    }
+  });
 
   it("переносит линки и пакеты в обе стороны, сохраняя исходные часы и координаты лестницы", () => {
     const { slots, devices, links } = layoutStage(plan, 390, 490);

@@ -19,15 +19,13 @@ import { txAt } from "./inspector";
 import { LadderView } from "./LadderView";
 import { Packet } from "./Packet";
 import { legendColors, type PacketColor } from "./playback";
-import { toScreen } from "./bubble";
-import { layoutStage, limitPan } from "./stage";
+import { BUBBLE, toScreen } from "./bubble";
+import { columnPan, FIT_CAMERA, labelPosition, layoutStage, limitPan } from "./stage";
 import { StepBubble } from "./StepBubble";
 import { TablesView } from "./TablesView";
 import { formatReason } from "./text";
 import { usePlayback } from "./usePlayback";
 
-const LABEL_W = 88;
-const LABEL_TOP = 28;
 const STROKE = 2.5;
 
 const LEGEND_KEYS: Record<PacketColor, TextKey> = {
@@ -135,6 +133,7 @@ export function SimulationView({ plan }: { plan: Plan }) {
   const playback = usePlayback(plan);
   const { width, height } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE && height >= 540;
+  const camera = useSharedValue({ ...FIT_CAMERA });
   const [view, setView] = useState<ViewKind>("scheme");
   const active = wide && view === "scheme" ? "ladder" : view;
   const [menu, setMenu] = useState(false);
@@ -161,13 +160,24 @@ export function SimulationView({ plan }: { plan: Plan }) {
   // Скрытые представления остаются смонтированными — масштаб схемы и прокрутка не сбрасываются.
   const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
   const pane = (kind: ViewKind, body: ReactNode) => <View style={[styles.root, !visible(kind) && styles.hidden]}>{body}</View>;
-  const ladder = pane("ladder", <LadderView plan={plan} playback={playback} selected={shown} onSelect={select} />);
+  const ladder = pane("ladder", <LadderView visible={visible("ladder")} plan={plan} playback={playback} selected={shown} onSelect={select} />);
   const packet = pane("packet", <InspectorView plan={plan} txId={shown} />);
   const tables = pane("tables", <TablesView plan={plan} cursor={cursor} />);
+  const fitButton = visible("scheme") && (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={t("sim.fitHint")}
+      onPress={() => { camera.value = { ...FIT_CAMERA }; }}
+      style={({ pressed }) => [styles.fitButton, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Text style={[styles.fitText, { color: theme.sim.accent }]}>{t("sim.fit")}</Text>
+    </Pressable>
+  );
   return (
     <View style={styles.root}>
       <View style={styles.header}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: theme.text, fontSize: width < 350 ? 18 : 21 }]} accessibilityRole="header">{t("sim.title")}</Text>
+        {height < 540 && fitButton}
         <Pressable onPress={() => showMenu(true)} accessibilityRole="button" accessibilityLabel={t("sim.menu")} style={styles.more}>
           <View style={[styles.dots, { backgroundColor: theme.sim.deviceFill }]}>
             {[0, 1, 2].map((i) => <View key={i} style={[styles.dot, { backgroundColor: theme.text }]} />)}
@@ -176,7 +186,7 @@ export function SimulationView({ plan }: { plan: Plan }) {
       </View>
       {!wide && <ViewTabs views={["scheme", "ladder", "packet", "tables"]} value={active} onChange={changeView} theme={theme} />}
       <View style={wide ? styles.side : styles.root}>
-        {pane("scheme", <Stage plan={plan} clock={playback.clock} event={event} />)}
+        {pane("scheme", <Stage visible={visible("scheme")} camera={camera} plan={plan} clock={playback.clock} event={event} />)}
         <View style={[styles.root, active === "scheme" && styles.hidden]}>
           {wide && <ViewTabs views={["ladder", "packet", "tables"]} value={active} onChange={changeView} theme={theme} />}
           {ladder}
@@ -184,15 +194,47 @@ export function SimulationView({ plan }: { plan: Plan }) {
           {tables}
         </View>
       </View>
-      {(wide || active === "scheme" || active === "ladder") && height >= 540 && <Legend plan={plan} theme={theme} />}
+      {(visible("scheme") || visible("ladder")) && height >= 540 && (
+        <View style={styles.tools}>
+          <Legend plan={plan} theme={theme} />
+          {fitButton}
+        </View>
+      )}
       <PlaybackControls plan={plan} playback={playback} compact={wide || height < 650 || active === "scheme" || active === "packet"} onDetails={() => showMenu(true)} />
       {menu && <SimulationMenu {...eventText(plan, cursor)} onClose={() => showMenu(false)} />}
     </View>
   );
 }
 
+function DeviceLabel({ device, origin, vertical, color }: {
+  device: PlanDevice;
+  origin: Readonly<SharedValue<ReturnType<typeof toScreen>>>;
+  vertical: boolean;
+  color: string;
+}) {
+  const { x, y } = device;
+  const position = useAnimatedStyle(() => {
+    const p = origin.value;
+    const label = labelPosition(p.x + x * p.scale, p.y + y * p.scale, p.scale, vertical);
+    return { transform: [{ translateX: label.x }, { translateY: label.y }] };
+  });
+  return (
+    <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={[
+      styles.label, { color, textAlign: vertical ? "right" : "center" }, position,
+    ]}>
+      {device.name}
+    </Animated.Text>
+  );
+}
+
 /** Схема с точками-пакетами в момент `clock`; масштаб и сдвиг — жестами. */
-function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>; event: PlanEvent | undefined }) {
+function Stage({ visible, camera, plan, clock, event }: {
+  visible: boolean;
+  camera: SharedValue<typeof FIT_CAMERA>;
+  plan: Plan;
+  clock: SharedValue<number>;
+  event: PlanEvent | undefined;
+}) {
   const theme = useTheme();
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const { devices, links, slots, vertical, fit, anchorX, spanX, spanY } = useMemo(
@@ -200,13 +242,14 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
   );
 
   // Масштаб и сдвиг поверх «вписать схему в холст».
-  const zoom = useSharedValue(1);
   const startZoom = useSharedValue(1);
-  const offset = useSharedValue({ x: 0, y: 0 });
-  const shift = useDerivedValue(() => ({
-    x: limitPan(offset.value.x, anchorX, width, spanX, zoom.value),
-    y: limitPan(offset.value.y, height / 2, height, spanY, zoom.value),
-  }));
+  const shift = useDerivedValue(() => {
+    const { x, y, zoom } = camera.value;
+    return {
+      x: vertical ? columnPan(x, anchorX, width, zoom) : limitPan(x, anchorX, width, spanX, zoom),
+      y: limitPan(y, height / 2, height, spanY, zoom),
+    };
+  });
   const start = useSharedValue({ x: 0, y: 0 });
   const pan = usePanGesture({
     onActivate: () => {
@@ -215,27 +258,25 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
     },
     onUpdate: (e) => {
       "worklet";
-      offset.value = { x: start.value.x + e.translationX, y: start.value.y + e.translationY };
+      camera.value = { x: start.value.x + e.translationX, y: start.value.y + e.translationY, zoom: camera.value.zoom };
     },
   });
   const pinch = usePinchGesture({
     onActivate: () => {
       "worklet";
-      startZoom.value = zoom.value;
+      startZoom.value = camera.value.zoom;
     },
     onUpdate: (e) => {
       "worklet";
-      zoom.value = clamp(startZoom.value * e.scale, 0.5, 4);
+      camera.value = { ...camera.value, zoom: clamp(startZoom.value * e.scale, 0.5, 4) };
     },
   });
   const gesture = useSimultaneousGestures(pan, pinch);
 
-  const origin = useDerivedValue(() => toScreen(0, 0, fit, width, height, shift.value.x, shift.value.y, zoom.value, anchorX));
+  const origin = useDerivedValue(() => toScreen(0, 0, fit, width, height, shift.value.x, shift.value.y, camera.value.zoom, anchorX));
   const transform = useDerivedValue(() => [
     { translateX: origin.value.x }, { translateY: origin.value.y }, { scale: origin.value.scale },
   ]);
-  // Подписи — обычный текст (читается экранным диктором), с тем же преобразованием, что и холст.
-  const labelsStyle = useAnimatedStyle(() => ({ transform: transform.value }));
 
   const a11y = t("sim.a11y", { devices: plan.devices.map((d) => d.name).join(", ") });
   const dev = event ? devices.find((d) => d.id === event.deviceId) : undefined;
@@ -247,7 +288,9 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
         <View style={styles.fill} onLayout={({ nativeEvent: { layout } }) => {
           if (layout.width > 0 && layout.height > 0) setSize({ width: layout.width, height: layout.height });
         }}>
-          <Canvas style={StyleSheet.absoluteFill}>
+          {/* После display:none на iOS слой Skia может остаться пустым до следующего тика.
+              Пересоздаём только холст с текущими часами и камерой, даже когда стоит пауза. */}
+          {visible && width > 0 && height > 0 && <Canvas style={StyleSheet.absoluteFill}>
             <Group transform={transform}>
               {links.map((l, i) => (
                 <Line key={i} p1={vec(l.ax, l.ay)} p2={vec(l.bx, l.by)} color={theme.sim.link} strokeWidth={3} />
@@ -255,23 +298,18 @@ function Stage({ plan, clock, event }: { plan: Plan; clock: SharedValue<number>;
               {devices.map((d) => <DeviceIcon key={d.id} d={d} sim={theme.sim} active={d === dev} />)}
               {slots.map((slot, i) => <Packet key={i} slot={slot} clock={clock} colors={theme.sim.packet} />)}
             </Group>
-          </Canvas>
-          <Animated.View style={[StyleSheet.absoluteFill, styles.labels, labelsStyle]}>
+          </Canvas>}
+          <View style={[StyleSheet.absoluteFill, styles.labels]}>
             {devices.map((d) => (
-              <Text
+              <DeviceLabel
                 key={d.id}
-                numberOfLines={1}
-                style={[
-                  styles.label, { color: d === dev ? theme.sim.accent : theme.text },
-                  vertical
-                    ? { left: d.x - LABEL_W - 40, top: d.y - 11, textAlign: "right" }
-                    : { left: d.x - LABEL_W / 2, top: d.y + LABEL_TOP },
-                ]}
-              >
-                {d.name}
-              </Text>
+                device={d}
+                origin={origin}
+                vertical={vertical}
+                color={d === dev ? theme.sim.accent : theme.text}
+              />
             ))}
-          </Animated.View>
+          </View>
           <StepBubble
             text={event ? formatReason(event.reason, NETSIM_I18N_RU) : ""}
             at={bubbleAt}
@@ -313,15 +351,18 @@ const styles = StyleSheet.create({
   smallTab: { fontSize: 13 },
   stage: { flex: 1, overflow: "hidden" },
   fill: { flex: 1 },
-  labels: { pointerEvents: "none", transformOrigin: "left top" },
-  label: { position: "absolute", width: LABEL_W, textAlign: "center", fontSize: 17, lineHeight: 22, fontWeight: "700" },
+  labels: { pointerEvents: "none" },
+  label: { position: "absolute", left: 0, top: 0, width: BUBBLE.labelW, height: BUBBLE.labelH, fontSize: 18, lineHeight: BUBBLE.labelH, fontWeight: "700" },
   header: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10 },
   title: { flex: 1, fontWeight: "700" },
   more: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, width: 34, height: 34, borderRadius: 17 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   hint: { fontSize: 14, paddingHorizontal: 16, paddingTop: 4 },
-  legend: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingHorizontal: 16, paddingVertical: 12 },
+  tools: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12 },
+  fitButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4, flexShrink: 1 },
+  fitText: { fontSize: 14, fontWeight: "600", textAlign: "right" },
+  legend: { flex: 1, flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 2 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 6 },
   legendText: { fontSize: 14 },
