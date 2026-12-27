@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 import { useAnimatedReaction, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import type { Plan } from "./plan";
-import { NO_SAMPLES, schemeTick, type SchemeFps } from "./schemeFps";
+import { NO_SAMPLES, restartSchemeFps, schemeTick, type SchemeFps } from "./schemeFps";
 import { advance, clockAt, eventIndexAt, nextSpeed, scrubTo, stepFrom, type Position } from "./timeline";
 
 export interface PlaybackView {
@@ -89,7 +89,7 @@ export function usePlayback(plan: Plan, schemeVisible: boolean): Playback {
         playing.value = false;
       } else {
         if (clock.value >= duration) {
-          stats.value = NO_SAMPLES;
+          stats.value = restartSchemeFps(stats.value);
           moveTo({ cursor: -1, clock: 0 });
         }
         playing.value = true;

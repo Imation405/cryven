@@ -2,9 +2,44 @@ import { decodeFrame, fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
 import { describe, expect, it } from "vitest";
 import { hasText } from "../i18n";
 import {
-  byteRange, diffBytes, diffFields, fieldAtByte, fieldBits, hexColumns, inspectorRows, routerPair, txAt, type InspectorRow,
+  byteRange, diffBytes, diffFields, fieldAtByte, fieldBits, hexColumns, inspectorRows, inspectorScroll, routerPair, txAt, type InspectorRow,
 } from "./inspector";
 import { buildPlan, type Plan } from "./plan";
+
+describe("показ выбранного поля после раскрытия", () => {
+  const view = { viewport: { top: 100, height: 500 }, offset: 300, contentHeight: 1400, stickyHeight: 0 };
+
+  it.each([0, 260])("поднимает раскрывшуюся внизу строку только на недостающие 120 точек (HEX: %i)", (stickyHeight) => {
+    const field = { top: 560, height: 160 };
+    expect(inspectorScroll({ ...view, stickyHeight, field })).toBe(420);
+    expect(inspectorScroll({ ...view, stickyHeight, field: { ...field, top: 440 } })).toBeNull();
+  });
+
+  it("возвращает строку из-под закреплённой панели после сворачивания предыдущей", () => {
+    const field = { top: 230, height: 100 };
+    expect(inspectorScroll({ ...view, field, stickyHeight: 200 })).toBe(230);
+    expect(inspectorScroll({ ...view, field })).toBeNull();
+  });
+
+  it("при крупном шрифте показывает расшифровку, даже если биты и заголовок заняли весь экран", () => {
+    const field = { top: 460, height: 740 };
+    const description = { top: 990, height: 200 };
+    expect(inspectorScroll({ ...view, field, description })).toBe(890);
+  });
+
+  it("если сам текст выше свободного места, начинает с его первой строки под HEX", () => {
+    const field = { top: 485, height: 470 };
+    const description = { top: 560, height: 380 };
+    expect(inspectorScroll({ ...view, field, description, stickyHeight: 280 })).toBe(480);
+  });
+
+  it("не выходит за края списка и не сбрасывает позицию в скрытой вкладке", () => {
+    const field = { top: 570, height: 140 };
+    expect(inspectorScroll({ ...view, field, contentHeight: 900 })).toBe(400);
+    expect(inspectorScroll({ ...view, field, viewport: { top: 0, height: 0 } })).toBeNull();
+    expect(inspectorScroll({ ...view, field: { top: 0, height: 0 } })).toBeNull();
+  });
+});
 
 function fixturePlan(): Plan {
   const fx = fixtures.pingViaRouter();

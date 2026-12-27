@@ -2,10 +2,11 @@
 // это событие, подсвечены (удалённые — зачёркнуты). Устройство — то, где событие, или выбранное.
 import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedRef, useAnimatedStyle, useScrollOffset } from "react-native-reanimated";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
 import type { Plan } from "./plan";
-import { TABLE, tableColumns } from "./tableGrid";
+import { TABLE, tableGrid, tableThumb } from "./tableGrid";
 import { deviceTables, devicesWithTables, type RowMark, type TableView } from "./tables";
 
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -18,42 +19,67 @@ const MARK_KEYS: Record<Exclude<RowMark, null>, TextKey> = {
 
 function Table({ table, theme }: { table: TableView; theme: Theme }) {
   const { fontScale } = useWindowDimensions();
-  const cols = tableColumns(table, fontScale);
+  const [viewport, setViewport] = useState(0);
+  const [content, setContent] = useState(0);
+  const { fields, columns, compact } = tableGrid(table, fontScale, viewport);
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const offset = useScrollOffset(scroll);
+  const thumb = tableThumb(viewport, content, 0);
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tableThumb(viewport, content, offset.value)?.x ?? 0 }],
+  }));
+  const cells = (values?: string[], deleted = false) => columns.map(({ indices, width }) => (
+    <View key={indices[0]} style={[styles.column, { width }]}>
+      {indices.map((k, line) => (
+        <Text
+          key={fields[k]!.key}
+          style={[
+            values ? styles.cell : styles.head,
+            compact && line === 0 && styles.primary,
+            { color: deleted || line > 0 ? theme.muted : theme.text },
+            deleted && styles.deleted,
+          ]}
+        >
+          {values ? values[k] : t(fields[k]!.key)}
+        </Text>
+      ))}
+    </View>
+  ));
   return (
     <View style={styles.table}>
       <Text style={[styles.tableTitle, { color: theme.text }]} accessibilityRole="header">{t(`tables.${table.kind}`)}</Text>
-      <ScrollView horizontal directionalLockEnabled nestedScrollEnabled contentContainerStyle={styles.grid}>
+      <Animated.ScrollView
+        ref={scroll}
+        horizontal
+        directionalLockEnabled
+        nestedScrollEnabled
+        contentContainerStyle={styles.grid}
+        onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
+        onContentSizeChange={(width) => setContent(width)}
+        showsHorizontalScrollIndicator={false}
+      >
         <View style={styles.grid}>
           <View style={[styles.row, styles.headRow, { borderColor: theme.sim.track, backgroundColor: theme.sim.deviceFill }]}>
-            {cols.map(({ key, width }) => (
-              <Text key={key} style={[styles.column, styles.head, { width, color: theme.text }]}>{t(key)}</Text>
-            ))}
+            {cells()}
           </View>
           {table.rows.length === 0 && <Text style={[styles.cell, styles.empty, { color: theme.muted }]}>{t("tables.empty")}</Text>}
           {table.rows.map((r) => (
             <View
               key={r.key}
               accessible
-              accessibilityLabel={[...r.cells.map((v, k) => `${t(cols[k]!.key)}: ${v}`), r.mark ? t(MARK_KEYS[r.mark]) : ""].filter(Boolean).join(", ")}
-              style={[styles.row, { borderColor: theme.sim.track }, r.mark && r.mark !== "deleted" && { backgroundColor: theme.sim.changed }]}
+              accessibilityLabel={[...r.cells.map((v, k) => `${t(fields[k]!.key)}: ${v}`), r.mark ? t(MARK_KEYS[r.mark]) : ""].filter(Boolean).join(", ")}
+              style={[styles.row, compact && styles.pairedRow, { borderColor: theme.sim.track }, r.mark && r.mark !== "deleted" && { backgroundColor: theme.sim.changed }]}
             >
-              {r.cells.map((cell, k) => (
-                <Text
-                  key={k}
-                  style={[
-                    styles.cell,
-                    styles.column,
-                    { width: cols[k]!.width, color: r.mark === "deleted" ? theme.muted : theme.text },
-                    r.mark === "deleted" && styles.deleted,
-                  ]}
-                >
-                  {cell}
-                </Text>
-              ))}
+              {cells(r.cells, r.mark === "deleted")}
             </View>
           ))}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      {thumb && (
+        <View pointerEvents="none" style={[styles.rail, { backgroundColor: theme.sim.track }]}>
+          <Animated.View style={[styles.thumb, { width: thumb.width, backgroundColor: theme.sim.accent }, thumbStyle]} />
+        </View>
+      )}
       {table.kind === "route" && <Text style={[styles.legend, { color: theme.muted }]}>{t("tables.routeLegend")}</Text>}
     </View>
   );
@@ -113,10 +139,14 @@ const styles = StyleSheet.create({
   tableTitle: { fontSize: 18, fontWeight: "700", paddingBottom: 4 },
   row: { flexDirection: "row", gap: TABLE.gap, paddingVertical: 10, paddingHorizontal: TABLE.inset, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 4 },
   headRow: { paddingVertical: 8 },
-  column: { flexGrow: 1, flexShrink: 0 },
+  pairedRow: { paddingVertical: 12 },
+  column: { flexGrow: 1, flexShrink: 0, gap: 4 },
+  primary: { fontWeight: "700" },
   head: { fontSize: TABLE.fontSize, lineHeight: 22, fontWeight: "600" },
   cell: { fontSize: TABLE.fontSize, lineHeight: 22, fontFamily: MONO },
   deleted: { textDecorationLine: "line-through" },
   empty: { paddingVertical: 6, paddingHorizontal: 4 },
+  rail: { height: 5, borderRadius: 3, marginTop: 4 },
+  thumb: { height: "100%", borderRadius: 3 },
   legend: { fontSize: 15, lineHeight: 21, paddingTop: 6 },
 });

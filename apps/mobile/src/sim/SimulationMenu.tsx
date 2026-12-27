@@ -46,7 +46,9 @@ export function SimulationMenu({ status, detail, report, onClose }: {
                 <Text style={body}>{t("sim.controlsHint")}</Text>
                 <Text style={[heading, styles.section]} accessibilityRole="header">{t("sim.diagnostics")}</Text>
                 <Text style={body}>
-                  {report ? t("sim.schemeFps", report) : t("sim.schemeFpsHint")}
+                  {report ? t(report.previousRun ? "sim.schemeFpsPrevious" : "sim.schemeFps", {
+                    fps: report.fps, worstMs: report.worstMs,
+                  }) : t("sim.schemeFpsHint")}
                 </Text>
                 <Pressable style={styles.button} onPress={() => setDiagnostics(true)} accessibilityRole="button">
                   <Text style={action}>{t("demo.title")}</Text>

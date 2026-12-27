@@ -1,14 +1,17 @@
 // B0.5: инспектор пакета — дерево слоёв и полей из decodeFrame, hex-панель с подсветкой байтов
 // выбранного поля (нажатие на байт выбирает поле), биты поля, режим «до и после маршрутизатора».
 import { decodeFrame, NETSIM_I18N_RU } from "@cryven/netsim";
-import { useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from "react-native";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  type ScrollViewInstance, type TextInstance, type ViewInstance,
+} from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { hasText, plural, t } from "../i18n";
 import { useTheme, type Theme } from "../theme";
 import {
-  byteRange, diffBytes, diffFields, fieldAtByte, fieldBits, inspectorRows, routerPair, type InspectorRow,
+  byteRange, diffBytes, diffFields, fieldAtByte, fieldBits, inspectorRows, inspectorScroll, routerPair, type InspectorRow,
 } from "./inspector";
 import { byteUnderTap, hexGrid } from "./hexGrid";
 import type { Plan } from "./plan";
@@ -152,34 +155,34 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
   }, [comparing, pair, plan, rows, bytes]);
   const selected = picked.txId === shownId ? picked.row : -1;
   const select = (row: number) => setPicked({ txId: shownId, row });
-  const inList = (index: number) => {
-    const r = rows[index];
-    return !diff || (r?.kind === "field" && !r.embedded && diff.fields.changed.some((c) => c.path === r.path));
-  };
-
-  // Выбор байта прокручивает список к полю.
-  const scroll = useRef<ScrollViewInstance>(null);
-  const rowY = useRef(new Map<number, number>());
-  const headerH = useRef(0);
   // На маленьком экране не закрепляем панель, если не останется места для битов и списка.
   const hexHeight = Math.ceil((bytes?.length ?? 0) / grid.cols) * grid.height;
   const pin = hexHeight + 240 * Math.max(1, fontScale) <= pane.height;
-  const revealRow = (y: number) => {
-    const top = headerH.current + (pin ? 0 : hexHeight);
-    scroll.current?.scrollTo({ y: Math.max(0, top + y - 8), animated: true });
-  };
+
+  // Измеряем после раскрытия строки и сворачивания предыдущей. Только новый выбор
+  // (включая повторное нажатие) двигает список, а не прокрутка или возврат на вкладку.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const pinnedPanel = useRef<ViewInstance>(null);
+  const selectedField = useRef<ViewInstance>(null);
+  const description = useRef<TextInstance>(null);
+  useLayoutEffect(() => {
+    const host = scroll.current;
+    const field = selectedField.current;
+    if (!host || !field) return;
+    const y = inspectorScroll({
+      viewport: host.getBoundingClientRect(),
+      field: field.getBoundingClientRect(),
+      description: description.current?.getBoundingClientRect(),
+      stickyHeight: pinnedPanel.current?.getBoundingClientRect().height ?? 0,
+      offset: host.scrollTop,
+      contentHeight: host.scrollHeight,
+    });
+    if (y !== null) host.scrollTo({ y, animated: true });
+  }, [picked]);
+
   const pickByte = (i: number) => {
     const row = fieldAtByte(rows, i, selected);
-    if (row < 0) return;
-    select(row);
-    // В списке сравнения нет неизменённых полей. Их биты — сразу под HEX.
-    if (!inList(row)) {
-      if (!pin) scroll.current?.scrollTo({ y: headerH.current + hexHeight, animated: true });
-      return;
-    }
-    if (comparing && pin) return;
-    const y = rowY.current.get(row);
-    if (y !== undefined) revealRow(y);
+    if (row >= 0) select(row);
   };
 
   const tx = plan.txs.find((x) => x.txId === txId);
@@ -189,6 +192,8 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
   const names = (id: string) => plan.devices.find((d) => d.id === id)?.name ?? id;
   const shownTx = plan.txs.find((x) => x.txId === shownId) ?? tx;
   const row = rows[selected];
+  const desc = row?.kind === "field" ? NETSIM_I18N_RU[row.descKey] : undefined;
+  const details = desc && <Text ref={description} style={[styles.desc, { color: theme.text }]}>{desc}</Text>;
 
   return (
     <ScrollView
@@ -200,7 +205,7 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
         if (layout.width > 0 && layout.height > 0) setPane({ width: layout.width, height: layout.height });
       }}
     >
-      <View style={styles.head} onLayout={(e) => { headerH.current = e.nativeEvent.layout.height; }}>
+      <View style={styles.head}>
         <Text style={[styles.title, { color: theme.text }]}>{frameLabel(shownTx.summary)}</Text>
         <Text style={[styles.route, { color: theme.muted }]}>
           {t("inspector.route", { from: names(shownTx.from), to: names(shownTx.to), size: bytesText(bytes.length) })}
@@ -223,21 +228,30 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
           </View>
         )}
       </View>
-      <View style={[styles.sticky, { backgroundColor: theme.background, borderColor: theme.sim.track }]}>
-        {pane.width > 0 && <HexPanel grid={grid} bytes={bytes} marked={row ? byteRange(row) : null} changed={diff?.bytes ?? new Set()} onByte={pickByte} theme={theme} />}
-        {(!row || pin || !inList(selected)) && <FieldCard row={row} bytes={bytes} theme={theme} />}
+      <View>
+        <View ref={pin ? pinnedPanel : undefined} style={[styles.sticky, { backgroundColor: theme.background, borderColor: theme.sim.track }]}>
+          {pane.width > 0 && <HexPanel grid={grid} bytes={bytes} marked={row ? byteRange(row) : null} changed={diff?.bytes ?? new Set()} onByte={pickByte} theme={theme} />}
+          {(!row || pin) && <FieldCard row={row} bytes={bytes} theme={theme} />}
+        </View>
       </View>
       {!decoded.ok && <Text style={[styles.empty, { color: theme.sim.packet.drop }]}>{t("inspector.error", { error: decoded.error })}</Text>}
       {diff ? (
         <View style={styles.list}>
+          {/* Неизменённое поле можно выбрать в HEX, хотя в списке изменений его нет. */}
+          {row && (row.embedded || !diff.fields.changed.some((c) => c.path === row.path)) && (
+            <View ref={selectedField} style={styles.diffRow}>
+              {!pin && <FieldCard row={row} bytes={bytes} theme={theme} inline />}
+              {details}
+            </View>
+          )}
           <Text style={[styles.diffHead, { color: theme.text }]}>{t("inspector.changed", { device: names(pair!.device) })}</Text>
           {diff.fields.changed.map((c) => {
             const k = rows.findIndex((r) => r.kind === "field" && r.path === c.path && !r.embedded);
             return (
               <Pressable
                 key={c.path}
+                ref={k === selected ? selectedField : undefined}
                 onPress={() => select(k)}
-                onLayout={(e) => rowY.current.set(k, e.nativeEvent.layout.y)}
                 accessibilityRole="button"
                 aria-selected={k === selected}
                 style={[styles.diffRow, k === selected && { backgroundColor: theme.sim.highlight }]}
@@ -245,6 +259,7 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
                 <Text style={[styles.rowText, { color: theme.text }]}>{t("inspector.path", { layer: layerName({ protocol: c.protocol, embedded: false }), name: fieldName(c.path) })}</Text>
                 <Text style={[styles.diffValue, { color: theme.text }]}>{c.before} → {c.after}</Text>
                 {!pin && k === selected && <FieldCard row={row} bytes={bytes} theme={theme} inline hideTitle />}
+                {k === selected && details}
               </Pressable>
             );
           })}
@@ -254,17 +269,11 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
         <View style={styles.list}>
           {rows.map((r, k) => {
             const on = k === selected;
-            const desc = on && r.kind === "field" ? NETSIM_I18N_RU[r.descKey] : undefined;
             return (
               <Pressable
                 key={k}
+                ref={on ? selectedField : undefined}
                 onPress={() => select(k)}
-                onLayout={({ nativeEvent: { layout } }) => {
-                  const oldY = rowY.current.get(k);
-                  rowY.current.set(k, layout.y);
-                  // При сворачивании предыдущего поля выбранная строка может уйти за край.
-                  if (on && oldY !== undefined && layout.y < oldY && layout.height > 0) revealRow(layout.y);
-                }}
                 accessibilityRole="button"
                 aria-selected={on}
                 style={[styles.row, { paddingLeft: 8 + r.depth * 14 }, on && { backgroundColor: theme.sim.highlight }]}
@@ -274,7 +283,7 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
                 ) : (
                   <Text style={[r.kind === "layer" ? styles.layerText : styles.rowText, { color: theme.text }]}>{rowTitle(r)}</Text>
                 )}
-                {desc && <Text style={[styles.desc, { color: theme.text }]}>{desc}</Text>}
+                {on && details}
               </Pressable>
             );
           })}

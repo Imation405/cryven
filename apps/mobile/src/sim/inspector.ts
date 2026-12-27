@@ -3,6 +3,28 @@
 import { decodeFrame, type DecodedFrame, type LayerProtocol } from "@cryven/netsim";
 import type { Plan, PlanTx } from "./plan";
 
+type VerticalBox = { top: number; height: number };
+
+/** После раскрытия смещаем список ровно настолько, чтобы поле поместилось под закреплённым HEX.
+ * Если из-за крупного шрифта вся строка не помещается, приоритет у начала расшифровки. */
+export function inspectorScroll({ viewport, field, description, stickyHeight, offset, contentHeight }: {
+  viewport: VerticalBox;
+  field: VerticalBox;
+  description?: VerticalBox;
+  stickyHeight: number;
+  offset: number;
+  contentHeight: number;
+}): number | null {
+  const space = viewport.height - stickyHeight;
+  if (space <= 0 || field.height <= 0) return null;
+  const target = field.height > space && description ? description : field;
+  const top = target.top - viewport.top - stickyHeight;
+  const overflow = top + Math.min(target.height, space) - space;
+  const delta = top < 0 ? top : Math.max(0, overflow);
+  const y = Math.max(0, Math.min(offset + delta, contentHeight - viewport.height));
+  return Math.abs(y - offset) < 1 ? null : y;
+}
+
 /** Строка дерева: слой или поле. Биты — от начала кадра. */
 export interface InspectorRow {
   kind: "layer" | "field";

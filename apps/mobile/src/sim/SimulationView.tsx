@@ -7,7 +7,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
-import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
 import { pingPlan } from "./ping";
@@ -22,7 +21,7 @@ import { LadderView } from "./LadderView";
 import { Packet } from "./Packet";
 import { legendColors, type PacketColor } from "./playback";
 import { BUBBLE, toScreen } from "./bubble";
-import { columnPan, FIT_CAMERA, labelPosition, layoutStage, limitPan } from "./stage";
+import { boundCamera, FIT_CAMERA, labelPosition, layoutStage, pinchCamera } from "./stage";
 import { StepBubble } from "./StepBubble";
 import { TablesView } from "./TablesView";
 import { formatReason } from "./text";
@@ -239,43 +238,32 @@ function Stage({ visible, camera, plan, clock, event }: {
 }) {
   const theme = useTheme();
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
-  const { devices, links, slots, vertical, fit, anchorX, spanX, spanY } = useMemo(
+  const { devices, links, slots, fit, frame } = useMemo(
     () => layoutStage(plan, width, height), [plan, width, height],
   );
+  const { vertical, anchorX } = frame;
 
-  // Масштаб и сдвиг поверх «вписать схему в холст».
-  const startZoom = useSharedValue(1);
-  const shift = useDerivedValue(() => {
-    const { x, y, zoom } = camera.value;
-    return {
-      x: vertical ? columnPan(x, anchorX, width, zoom) : limitPan(x, anchorX, width, spanX, zoom),
-      y: limitPan(y, height / 2, height, spanY, zoom),
-    };
-  });
-  const start = useSharedValue({ x: 0, y: 0 });
+  // Дельты от фактической позиции: у границы можно сразу повести пальцем обратно.
   const pan = usePanGesture({
-    onActivate: () => {
-      "worklet";
-      start.value = shift.value;
-    },
     onUpdate: (e) => {
       "worklet";
-      camera.value = { x: start.value.x + e.translationX, y: start.value.y + e.translationY, zoom: camera.value.zoom };
+      const { x, y, zoom } = boundCamera(camera.value, frame);
+      camera.value = boundCamera({ x: x + e.changeX, y: y + e.changeY, zoom }, frame);
     },
   });
   const pinch = usePinchGesture({
-    onActivate: () => {
-      "worklet";
-      startZoom.value = camera.value.zoom;
-    },
     onUpdate: (e) => {
       "worklet";
-      camera.value = { ...camera.value, zoom: clamp(startZoom.value * e.scale, 0.5, 4) };
+      camera.value = pinchCamera(camera.value, frame, e.scaleChange, e.focalX, e.focalY);
     },
   });
   const gesture = useSimultaneousGestures(pan, pinch);
 
-  const origin = useDerivedValue(() => toScreen(0, 0, fit, width, height, shift.value.x, shift.value.y, camera.value.zoom, anchorX));
+  // При повороте проецируем сохранённую камеру на новые границы, не сбрасывая её при смене вкладки.
+  const origin = useDerivedValue(() => {
+    const { x, y, zoom } = boundCamera(camera.value, frame);
+    return toScreen(0, 0, fit, width, height, x, y, zoom, anchorX);
+  });
   const transform = useDerivedValue(() => [
     { translateX: origin.value.x }, { translateY: origin.value.y }, { scale: origin.value.scale },
   ]);
