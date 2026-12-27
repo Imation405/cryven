@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { AppState, Image, ScrollView, TextInput, View } from "react-native";
+import tracks from "../../../../content/i18n/ru/tracks.json";
+import lessons from "../../../../content/i18n/ru/lessons.json";
+import { t } from "../i18n";
+import { useTheme } from "../theme";
+import { SimulationScreen } from "../sim/SimulationView";
+import { Action, Copy, Meter, Panel } from "./Controls";
+import { Lesson } from "./Lesson";
+import { advance, budgets, daily, goals, initial, restore, steps, today, validDate, type Progress } from "./progress";
+import { read, write } from "./storage";
+
+function load() {
+  try {
+    const raw = read();
+    const progress = restore(raw);
+    return { progress, error: raw !== null && !progress };
+  } catch { return { progress: null, error: true }; }
+}
+
+type Screen = "welcome" | "goal" | "level" | "time" | "path" | "lesson" | "sim";
+
+export function Learning() {
+  const theme = useTheme();
+  const [{ progress: p, error }, update] = useState(load);
+  const [screen, go] = useState<Screen>(p ? "path" : "welcome");
+  const [profile, edit] = useState(p?.profile ?? initial);
+  const [date, setDate] = useState(profile.exam.split("-").reverse().join("."));
+  const [index, select] = useState(0);
+  const [day, setDay] = useState(() => today());
+  useEffect(() => {
+    const refresh = () => setDay(today());
+    const timer = setInterval(refresh, 30000);
+    const sub = AppState.addEventListener("change", refresh);
+    return () => { clearInterval(timer); sub.remove(); };
+  }, []);
+  const save = (progress: Progress) => {
+    try { write(JSON.stringify(progress)); update({ progress, error: false }); }
+    catch { update({ progress, error: true }); }
+  };
+  const study = (i: number) => { select(i); go("lesson"); };
+  const exam = date.trim().split(".").reverse().join("-");
+  const invalid = !!exam && (!validDate(exam) || exam < day);
+  const plan = p && daily(p, day);
+  const finished = p?.unlocked === steps.length;
+  const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
+  if (screen === "sim" && p) return <>
+    <View style={{ paddingHorizontal: 14 }}>
+      <Action link label={t("learn.return")} press={() => go("lesson")} />
+    </View>
+    <SimulationScreen onEnd={steps[index] === "watch" && !p.visited ? () => save({ ...p, visited: true }) : undefined} />
+  </>;
+  return <ScrollView key={screen + index} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+    contentContainerStyle={{ flexGrow: 1, padding: 22, paddingBottom: 36, maxWidth: 620, width: "100%", alignSelf: "center", gap: 16 }}>
+    {error && <Copy>{t("learn.fail")}</Copy>}
+    {screen === "welcome" && <>
+      <View style={{ flex: 1 }} />
+      <Image source={require("../../assets/icon.png")} style={{ width: 90, height: 90, borderRadius: 22 }} />
+      <Copy muted>{t("learn.brand")}</Copy>
+      <Copy title>{t("learn.welcome")}</Copy>
+      <Copy>{t("learn.pitch")}</Copy>
+      <View style={{ flex: 1 }} />
+      <Action primary label={t("learn.guest")} press={() => go("goal")} />
+      <Copy muted>{t("learn.local")}</Copy>
+    </>}
+    {setup >= 0 && <>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Action link label={t("learn.back")} press={() => go(setup === 2 ? "level" : setup === 1 ? "goal" : p ? "path" : "welcome")} />
+        <Copy muted>{t("learn.count", { n: setup + 1, total: 3 })}</Copy>
+      </View>
+      <Meter fraction={(setup + 1) / 3} />
+      {screen === "goal" && <>
+        <Copy title>{t("learn.goal")}</Copy>
+        {goals.map(goal => <Action key={goal} label={t(`learn.${goal}`)}
+          selected={profile.goal === goal} press={() => edit({ ...profile, goal })} />)}
+      </>}
+      {screen === "level" && <>
+        <Copy title>{t("learn.level")}</Copy>
+        {[false, true].map(familiar => <Action key={String(familiar)} label={t(familiar ? "learn.known" : "learn.new")}
+          selected={profile.familiar === familiar} press={() => edit({ ...profile, familiar })} />)}
+        <Copy>{t("learn.date")}</Copy>
+        <TextInput value={date} onChangeText={setDate} accessibilityLabel={t("learn.date")} maxLength={10}
+          placeholder={t("learn.format")} placeholderTextColor={theme.muted}
+          style={{ backgroundColor: theme.sim.deviceFill, color: theme.text, fontSize: 17, padding: 16, borderRadius: 16 }} />
+        {invalid && <Copy>{t("learn.invalid")}</Copy>}
+      </>}
+      {screen === "time" && <>
+        <Copy title>{t("learn.time")}</Copy>
+        {budgets.map(minutes => <Action key={minutes} label={t("learn.minutes", { n: minutes })}
+          selected={profile.minutes === minutes} press={() => edit({ ...profile, minutes })} />)}
+      </>}
+      <View style={{ flex: 1 }} />
+      <Action primary disabled={screen === "level" && invalid} label={t(setup === 2 ? "learn.show" : "learn.next")} press={() => {
+        if (setup < 2) return go(setup ? "time" : "level");
+        save({ ...(p ?? { day, start: 0, unlocked: 0, visited: false }), profile: { ...profile, exam } });
+        go("path");
+      }} />
+    </>}
+    {screen === "path" && p && plan && <>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Copy title>{t("learn.path")}</Copy>
+        <Action link label={t("learn.settings")} press={() => {
+          edit(p.profile); setDate(p.profile.exam.split("-").reverse().join(".")); go("goal");
+        }} />
+      </View>
+      <Panel>
+        <Copy muted>{t("learn.today", { n: p.profile.minutes })}</Copy>
+        <Copy>{finished ? t("learn.finished") : plan.done ? t("learn.done") :
+          t("learn.plan", { done: p.unlocked - plan.start, total: plan.end - plan.start })}</Copy>
+        <Meter fraction={plan.done ? 1 : (p.unlocked - plan.start) / (plan.end - plan.start)} />
+        <Action primary label={t(finished ? "learn.repeat" : p.unlocked ? "learn.resume" : "learn.start")}
+          press={() => study(finished ? 0 : p.unlocked)} />
+      </Panel>
+      <Copy muted>{tracks["track.basics.title"]} · {tracks["track.basics.mod.ip-and-arp"]}</Copy>
+      <Copy title>{lessons["les.arp-basics.title"]}</Copy>
+      {steps.map((step, i) => <Action key={step} disabled={i > p.unlocked} primary={i === p.unlocked}
+        label={[(i + 1) + ".", t(`learn.${step}`), i < p.unlocked ? "✓" : ""].join(" ").trim()} press={() => study(i)} />)}
+      <Copy muted>{t("learn.local")}</Copy>
+    </>}
+    {screen === "lesson" && p && <>
+      <Action link label={t("learn.path")} press={() => go("path")} />
+      <Meter fraction={(index + 1) / steps.length} />
+      <Lesson progress={p} index={index} day={day} open={() => go("sim")} next={() => {
+        const updated = advance(p, index, today());
+        if (updated !== p) save(updated);
+        if (index + 1 === steps.length || (updated !== p && index + 1 === daily(updated, updated.day).end)) go("path");
+        else study(index + 1);
+      }} />
+    </>}
+  </ScrollView>;
+}

@@ -3,7 +3,7 @@
 // B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
 import { NETSIM_I18N_RU } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from "react-native-reanimated";
@@ -129,7 +129,7 @@ function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[
   );
 }
 
-export function SimulationView({ plan }: { plan: Plan }) {
+export function SimulationView({ plan, onEnd }: { plan: Plan; onEnd?: () => void }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE && height >= 540;
@@ -138,6 +138,9 @@ export function SimulationView({ plan }: { plan: Plan }) {
   const active = wide && view === "scheme" ? "ladder" : view;
   const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
   const playback = usePlayback(plan, visible("scheme"));
+  useEffect(() => {
+    if (playback.view.ended) onEnd?.();
+  }, [playback.view.ended, onEnd]);
   const [menu, setMenu] = useState<{ report: SchemeFps["report"] } | null>(null);
   const showMenu = (open: boolean) => {
     playback.suspend(open);
@@ -315,13 +318,13 @@ function Stage({ visible, camera, plan, clock, event }: {
   );
 }
 
-export function SimulationScreen() {
+export function SimulationScreen({ onEnd }: { onEnd?: () => void }) {
   const theme = useTheme();
   const loaded = useMemo(() => pingPlan(), []);
   return (
     <View style={styles.root}>
       {loaded.ok
-        ? <SimulationView plan={loaded.value} />
+        ? <SimulationView plan={loaded.value} onEnd={onEnd} />
         : <Text style={[styles.hint, { color: theme.sim.packet.drop }]}>{t("sim.error", { error: loaded.error })}</Text>}
     </View>
   );
