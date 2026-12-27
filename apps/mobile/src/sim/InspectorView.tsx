@@ -274,7 +274,7 @@ export function InspectorView({ plan, txId }: { plan: Plan; txId: number | null 
                 ) : (
                   <Text style={[r.kind === "layer" ? styles.layerText : styles.rowText, { color: theme.text }]}>{rowTitle(r)}</Text>
                 )}
-                {desc && <Text style={[styles.desc, { color: theme.muted }]}>{desc}</Text>}
+                {desc && <Text style={[styles.desc, { color: theme.text }]}>{desc}</Text>}
               </Pressable>
             );
           })}
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 8, paddingRight: 16, minHeight: 44, justifyContent: "center" },
   layerText: { fontSize: 17, fontWeight: "700" },
   rowText: { fontSize: 15, lineHeight: 21 },
-  desc: { fontSize: 14, lineHeight: 20, paddingTop: 4 },
+  desc: { fontSize: 16, lineHeight: 23, paddingTop: 6 },
   diffHead: { fontSize: 15, fontWeight: "600", paddingHorizontal: 16, paddingVertical: 8 },
   diffRow: { paddingHorizontal: 16, paddingVertical: 8, gap: 2 },
   diffValue: { fontSize: 14, fontFamily: MONO },

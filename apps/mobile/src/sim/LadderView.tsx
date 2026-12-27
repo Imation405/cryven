@@ -5,10 +5,10 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, { scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedStyle, useScrollOffset, useSharedValue } from "react-native-reanimated";
-import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { scheduleOnRN } from "react-native-worklets";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
-import { arrowHead, buildLadder, followScroll, hitArrow, ladderY, type Ladder, type LadderArrow } from "./ladder";
+import { arrowHead, buildLadder, hitArrow, ladderScroll, ladderY, type Ladder, type LadderArrow, type LadderPosition } from "./ladder";
 import { Packet } from "./Packet";
 import type { Plan } from "./plan";
 import { frameLabel } from "./text";
@@ -33,18 +33,20 @@ export function LadderView({ visible, plan, playback, selected, onSelect }: {
 
   // Прокрутка следует за часами на UI-потоке.
   const { clock, playing } = playback;
+  const { cursor } = playback.view;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(scrollRef);
   const viewH = useSharedValue(0);
-  const follow = useCallback(() => {
-    "worklet";
-    const target = followScroll(ladderY(clock.value), offset.value, viewH.value, playing.value);
-    if (target !== null) scrollTo(scrollRef, 0, target, false);
-  }, [clock, offset, viewH, playing, scrollRef]);
+  const contentH = useSharedValue(0);
+  const last = useSharedValue<LadderPosition | null>(null);
   useAnimatedReaction(
-    () => clock.value,
-    (now, prev) => {
-      if (prev !== null && now !== prev) follow();
+    () => visible ? { clock: clock.value, cursor, viewH: viewH.value, contentH: contentH.value } : null,
+    (now) => {
+      // offset читаем только здесь: ручная прокрутка на паузе не запускает реакцию.
+      const update = ladderScroll(now, last.value, offset.value, playing.value);
+      if (!update) return;
+      last.value = update.position;
+      if (update.target !== null) scrollTo(scrollRef, 0, update.target, false);
     },
   );
   const nowStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ladderY(clock.value) }] }));
@@ -77,10 +79,8 @@ export function LadderView({ visible, plan, playback, selected, onSelect }: {
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        onLayout={(e) => {
-          viewH.value = e.nativeEvent.layout.height;
-          scheduleOnUI(follow);
-        }}
+        onLayout={(e) => { viewH.value = e.nativeEvent.layout.height; }}
+        onContentSizeChange={(_, height) => { contentH.value = height; }}
       >
         {ladder && (
           <GestureDetector gesture={tap}>

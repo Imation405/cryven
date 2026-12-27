@@ -1,9 +1,11 @@
 // B0.3: состояние проигрывания. Часы и курсор живут на UI-потоке (shared values): кадр, шаг
 // и перемотка меняют их там же, а React получает только смену курсора и пуск/паузу.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AppState } from "react-native";
 import { useAnimatedReaction, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import type { Plan } from "./plan";
+import { NO_SAMPLES, schemeTick, type SchemeFps } from "./schemeFps";
 import { advance, clockAt, eventIndexAt, nextSpeed, scrubTo, stepFrom, type Position } from "./timeline";
 
 export interface PlaybackView {
@@ -25,6 +27,7 @@ export interface Playback {
   pause(): void;
   /** Меню приостанавливает часы, сохраняя режим воспроизведения. */
   suspend(value: boolean): void;
+  schemeReport(): SchemeFps["report"];
   step(dir: 1 | -1): void;
   /** Встать на событие с этим номером (пауза). */
   seek(index: number): void;
@@ -33,19 +36,32 @@ export interface Playback {
   scrub: (ms: number, snap: boolean) => void;
 }
 
-export function usePlayback(plan: Plan, autoplay = true): Playback {
+export function usePlayback(plan: Plan, schemeVisible: boolean): Playback {
   const eventMs = useMemo(() => plan.events.map((e) => e.ms), [plan]);
   const duration = plan.durationMs;
   const clock = useSharedValue(0);
   const cursor = useSharedValue(-1);
-  const playing = useSharedValue(autoplay);
+  const playing = useSharedValue(true);
   const suspended = useSharedValue(false);
   const speed = useSharedValue(1);
-  const [view, setView] = useState<PlaybackView>({ cursor: -1, playing: autoplay, ended: false, speed: 1 });
+  const [view, setView] = useState<PlaybackView>({ cursor: -1, playing: true, ended: false, speed: 1 });
+  const stats = useSharedValue(NO_SAMPLES);
+  const foreground = useSharedValue(AppState.currentState === "active");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      foreground.value = state === "active";
+      if (state !== "active") stats.value = { window: null, report: stats.value.report };
+    });
+    return () => sub.remove();
+  }, [foreground, stats]);
 
   useFrameCallback((frame) => {
-    if (!playing.value || suspended.value) return;
-    const next = advance(clock.value, frame.timeSincePreviousFrame ?? 0, speed.value, duration);
+    const running = playing.value && !suspended.value;
+    const dt = frame.timeSincePreviousFrame ?? 0;
+    const measuring = running && schemeVisible && foreground.value;
+    if (measuring || stats.value.window) stats.value = schemeTick(stats.value, measuring, dt);
+    if (!running) return;
+    const next = advance(clock.value, dt, speed.value, duration);
     clock.value = next.clock;
     cursor.value = eventIndexAt(eventMs, next.clock);
     if (next.ended) playing.value = false;
@@ -72,7 +88,10 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
       if (playing.value) {
         playing.value = false;
       } else {
-        if (clock.value >= duration) moveTo({ cursor: -1, clock: 0 });
+        if (clock.value >= duration) {
+          stats.value = NO_SAMPLES;
+          moveTo({ cursor: -1, clock: 0 });
+        }
         playing.value = true;
       }
     };
@@ -92,7 +111,7 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
       moveTo({ cursor: index, clock: clockAt(eventMs, index) });
     };
     return { toggle, stepWorklet, scrub, seekWorklet };
-  }, [eventMs, duration, clock, cursor, playing]);
+  }, [eventMs, duration, clock, cursor, playing, stats]);
 
   return {
     clock,
@@ -102,6 +121,7 @@ export function usePlayback(plan: Plan, autoplay = true): Playback {
     togglePlay: () => scheduleOnUI(actions.toggle),
     pause: () => { playing.value = false; },
     suspend: (value) => { suspended.value = value; },
+    schemeReport: () => stats.value.report,
     step: (dir) => scheduleOnUI(actions.stepWorklet, dir),
     seek: (index) => scheduleOnUI(actions.seekWorklet, index),
     cycleSpeed: () => {

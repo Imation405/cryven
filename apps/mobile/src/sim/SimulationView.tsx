@@ -1,7 +1,7 @@
 // B0.2: экран симуляции — схема (устройства, линки), точки-кадры по линкам с цветом по протоколу,
 // масштаб и сдвиг жестами. Пакеты движутся на UI-потоке: React не перерисовывается каждый кадр.
 // B0.3: часы показа — из usePlayback, под схемой — панель времени (PlaybackControls).
-import { fixtures, NETSIM_I18N_RU } from "@cryven/netsim";
+import { NETSIM_I18N_RU } from "@cryven/netsim";
 import { Canvas, Circle, Group, Line, Oval, RoundedRect, vec } from "@shopify/react-native-skia";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -10,7 +10,9 @@ import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, type Share
 import { clamp } from "../demo/motion";
 import { t, type TextKey } from "../i18n";
 import { useTheme, type Theme } from "../theme";
-import { buildPlan, type Plan, type PlanDevice, type PlanEvent } from "./plan";
+import { pingPlan } from "./ping";
+import type { SchemeFps } from "./schemeFps";
+import type { Plan, PlanDevice, PlanEvent } from "./plan";
 import { PlaybackControls, eventText } from "./PlaybackControls";
 import { SimulationMenu } from "./SimulationMenu";
 import type { LadderArrow } from "./ladder";
@@ -130,16 +132,17 @@ function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[
 
 export function SimulationView({ plan }: { plan: Plan }) {
   const theme = useTheme();
-  const playback = usePlayback(plan);
   const { width, height } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE && height >= 540;
   const camera = useSharedValue({ ...FIT_CAMERA });
   const [view, setView] = useState<ViewKind>("scheme");
   const active = wide && view === "scheme" ? "ladder" : view;
-  const [menu, setMenu] = useState(false);
+  const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
+  const playback = usePlayback(plan, visible("scheme"));
+  const [menu, setMenu] = useState<{ report: SchemeFps["report"] } | null>(null);
   const showMenu = (open: boolean) => {
     playback.suspend(open);
-    setMenu(open);
+    setMenu(open ? { report: playback.schemeReport() } : null);
   };
   const changeView = (kind: ViewKind) => {
     if (kind === "packet" && active !== kind) playback.pause();
@@ -158,7 +161,6 @@ export function SimulationView({ plan }: { plan: Plan }) {
     setView("packet");
   };
   // Скрытые представления остаются смонтированными — масштаб схемы и прокрутка не сбрасываются.
-  const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
   const pane = (kind: ViewKind, body: ReactNode) => <View style={[styles.root, !visible(kind) && styles.hidden]}>{body}</View>;
   const ladder = pane("ladder", <LadderView visible={visible("ladder")} plan={plan} playback={playback} selected={shown} onSelect={select} />);
   const packet = pane("packet", <InspectorView plan={plan} txId={shown} />);
@@ -201,7 +203,7 @@ export function SimulationView({ plan }: { plan: Plan }) {
         </View>
       )}
       <PlaybackControls plan={plan} playback={playback} compact={wide || height < 650 || active === "scheme" || active === "packet"} onDetails={() => showMenu(true)} />
-      {menu && <SimulationMenu {...eventText(plan, cursor)} onClose={() => showMenu(false)} />}
+      {menu && <SimulationMenu {...eventText(plan, cursor)} report={menu.report} onClose={() => showMenu(false)} />}
     </View>
   );
 }
@@ -325,17 +327,13 @@ function Stage({ visible, camera, plan, clock, event }: {
   );
 }
 
-/** Экран B0.2 на фикстуре ядра; после A0.6 источник сменится на simulate() (B0.7). */
 export function SimulationScreen() {
   const theme = useTheme();
-  const loaded = useMemo(() => {
-    const fx = fixtures.pingViaRouter();
-    return fx.ok ? { ok: true as const, plan: buildPlan(fx.value.simulation) } : { ok: false as const, error: fx.error };
-  }, []);
+  const loaded = useMemo(() => pingPlan(), []);
   return (
     <View style={styles.root}>
       {loaded.ok
-        ? <SimulationView plan={loaded.plan} />
+        ? <SimulationView plan={loaded.value} />
         : <Text style={[styles.hint, { color: theme.sim.packet.drop }]}>{t("sim.error", { error: loaded.error })}</Text>}
     </View>
   );

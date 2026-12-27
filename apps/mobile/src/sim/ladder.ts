@@ -1,6 +1,7 @@
 // B0.4: геометрия «лестницы» (диаграммы обмена): столбец на участника, стрелка на передачу.
 // По вертикали — то же время показа, что у схемы, поэтому точка-пакет и линия «сейчас» идут синхронно.
 import type { PacketProtocol, Plan, PlanTx } from "./plan";
+import type { Position } from "./timeline";
 
 export const LADDER = {
   /** Отступ сверху и снизу, px. */
@@ -156,4 +157,20 @@ export function followScroll(y: number, top: number, viewH: number, playing: boo
   const outside = y < top + 8 || y > top + viewH - 8;
   if (!outside && !(playing && y > top + viewH / 3)) return null;
   return Math.max(0, y - viewH / 3);
+}
+
+export interface LadderPosition extends Position {
+  viewH: number;
+  contentH: number;
+}
+
+/** Запоминаем только показанный шаг после разметки. При возврате на тот же шаг сохраняем ручную прокрутку. */
+export function ladderScroll(now: LadderPosition | null, last: LadderPosition | null, top: number, playing: boolean) {
+  "worklet";
+  if (!now || now.viewH <= 0 || now.contentH <= 0) return null;
+  const { clock, cursor, viewH, contentH } = now;
+  if (last && last.clock === clock && last.cursor === cursor && last.viewH === viewH && last.contentH === contentH) return null;
+  const target = followScroll(ladderY(clock), top, viewH, playing);
+  const bottom = Math.max(0, contentH - viewH);
+  return { position: now, target: target === null ? null : Math.min(target, bottom) };
 }

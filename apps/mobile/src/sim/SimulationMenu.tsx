@@ -5,10 +5,12 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { DotsDemo } from "../demo/DotsDemo";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
+import type { SchemeFps } from "./schemeFps";
 
-export function SimulationMenu({ status, detail, onClose }: {
+export function SimulationMenu({ status, detail, report, onClose }: {
   status: string;
   detail: string;
+  report: SchemeFps["report"];
   onClose: () => void;
 }) {
   const [diagnostics, setDiagnostics] = useState(false);
@@ -43,6 +45,9 @@ export function SimulationMenu({ status, detail, onClose }: {
                 <Text style={body}>{t("sim.hint")}</Text>
                 <Text style={body}>{t("sim.controlsHint")}</Text>
                 <Text style={[heading, styles.section]} accessibilityRole="header">{t("sim.diagnostics")}</Text>
+                <Text style={body}>
+                  {report ? t("sim.schemeFps", report) : t("sim.schemeFpsHint")}
+                </Text>
                 <Pressable style={styles.button} onPress={() => setDiagnostics(true)} accessibilityRole="button">
                   <Text style={action}>{t("demo.title")}</Text>
                 </Pressable>

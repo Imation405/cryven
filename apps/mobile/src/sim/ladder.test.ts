@@ -1,6 +1,6 @@
 import { fixtures } from "@cryven/netsim";
 import { describe, expect, it } from "vitest";
-import { arrowHead, buildLadder, followScroll, hitArrow, LADDER, ladderY } from "./ladder";
+import { arrowHead, buildLadder, followScroll, hitArrow, LADDER, ladderScroll, ladderY } from "./ladder";
 import { buildPlan, type Plan, type PlanDevice, type PlanTx } from "./plan";
 import { slotState } from "./playback";
 
@@ -179,5 +179,42 @@ describe("followScroll — линия «сейчас» не уходит с эк
 
   it("окно ещё не измерено — ничего", () => {
     expect(followScroll(5000, 0, 0, true)).toBeNull();
+  });
+});
+
+describe("ladderScroll — открытие лестницы на паузе", () => {
+  const plan = fixturePlan();
+  const contentH = buildLadder(plan, W, label).height;
+  const end = { clock: plan.durationMs, cursor: plan.events.length - 1, viewH: 400, contentH };
+  const bottom = contentH - end.viewH;
+
+  it("при первом открытии в конце ждёт окно и содержимое, затем прокручивает до нижнего края", () => {
+    expect(ladderScroll({ ...end, viewH: 0 }, null, 0, false)).toBeNull();
+    expect(ladderScroll({ ...end, contentH: 0 }, null, 0, false)).toBeNull();
+    expect(ladderScroll(end, null, 0, false)?.target).toBe(bottom);
+    expect(ladderY(end.clock) - bottom).toBe(end.viewH - LADDER.bottom);
+  });
+
+  it("не отменяет ручную прокрутку при возврате на неизменённый шаг", () => {
+    const seen = ladderScroll(end, null, bottom, false)!;
+    expect(seen.target).toBeNull();
+    expect(ladderScroll(null, seen.position, 0, false)).toBeNull();
+    expect(ladderScroll({ ...end }, seen.position, 0, false)).toBeNull();
+  });
+
+  it("скрытая вкладка не запоминает перемотку, при возврате видна новая позиция", () => {
+    const start = { ...end, clock: 0, cursor: -1 };
+    expect(ladderScroll(null, start, 0, false)).toBeNull();
+    expect(ladderScroll(end, start, 0, false)?.target).toBe(bottom);
+    expect(ladderScroll(start, end, bottom, false)?.target).toBe(0);
+  });
+
+  it("учитывает шаги с одинаковым временем и перемотку внутри одного шага", () => {
+    expect(ladderScroll(end, { ...end, cursor: end.cursor - 1 }, 0, false)?.target).toBe(bottom);
+    expect(ladderScroll(end, { ...end, clock: end.clock - 1 }, 0, false)?.target).toBe(bottom);
+  });
+
+  it("возвращает линию на экран, если после поворота окно стало ниже", () => {
+    expect(ladderScroll({ ...end, viewH: 250 }, end, bottom, false)?.target).toBe(contentH - 250);
   });
 });
