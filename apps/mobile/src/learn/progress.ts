@@ -1,4 +1,4 @@
-import { quiz, validQuizState, type QuizState } from "./quizState";
+import { isCorrect, quiz, validQuizState, type QuizState } from "./quizState";
 
 export const goals = ["networks", "ccna", "mikrotik", "work"] as const;
 export const budgets = [5, 15, 30, 60] as const;
@@ -18,6 +18,13 @@ export function xp(p: Progress) {
 
 export function finishQuiz(p: Progress, score: number): Progress {
   return { ...p, attempt: undefined, best: Math.max(p.best ?? 0, score) };
+}
+
+// На экране итогов уже есть рекорд, но разбор должен пережить выход из урока.
+export function saveAttempt(p: Progress, attempt: QuizState): Progress {
+  if (attempt.feedback || attempt.answers.length !== quiz.length) return { ...p, attempt };
+  const score = attempt.answers.filter((values, i) => isCorrect(quiz[i]!, values)).length;
+  return { ...finishQuiz(p, score), attempt };
 }
 
 export function resumeReview(p: Progress, count: number): Review {
@@ -46,7 +53,7 @@ export function restore(raw: string | null): Progress | null {
       || !Number.isInteger(p.unlocked) || p.start > p.unlocked || p.unlocked > steps.length) return null;
     if (!validQuizState(p.attempt) || p.unlocked < steps.indexOf("quiz")) delete p.attempt;
     if (p.best === undefined || !Number.isInteger(p.best) || p.best < 0 || p.best > quiz.length) delete p.best;
-    return p;
+    return p.attempt ? saveAttempt(p, p.attempt) : p;
   } catch { return null; }
 }
 

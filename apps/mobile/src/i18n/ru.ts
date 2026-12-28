@@ -1,10 +1,14 @@
 // Тексты интерфейса (ru). Ключи общие для всех языков; uz и en появятся рядом.
 import { aboutRu } from "./about";
 import { quizRu } from "./quiz";
+import { homeRu } from "./home";
+import { glossaryRu } from "./glossary";
 
 export const ru = {
   ...aboutRu,
   ...quizRu,
+  ...homeRu,
+  ...glossaryRu,
   "learn.experience": "{xp} XP · Пройдено шагов: {steps} из {total}",
   "learn.record": "Лучший результат: {correct} из 5",
   "learn.newQuiz": "Новый тест · 5 вопросов",

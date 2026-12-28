@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { advance, daily, finishQuiz, initial, restore, resumeReview, steps, today, validDate, xp, type Progress } from "./progress";
+import { advance, daily, finishQuiz, initial, restore, resumeReview, saveAttempt, steps, today, validDate, xp, type Progress } from "./progress";
+import { quiz, solution } from "./quizState";
 
 const day = "2026-12-31";
 const tomorrow = "2027-01-01";
@@ -8,6 +9,16 @@ const guest: Progress = {
 };
 
 describe("Гостевой путь", () => {
+  it("показывает рекорд при выходе с итогов, в том числе из сохранения B1.2", () => {
+    const p = { ...guest, unlocked: 3, visited: true };
+    const attempt = { answers: quiz.map(solution), feedback: false };
+    expect(saveAttempt(p, { ...attempt, feedback: true }).best).toBeUndefined();
+    const result = saveAttempt(p, attempt);
+    expect(result).toMatchObject({ best: 5, attempt, unlocked: 3 });
+    expect(xp(result)).toBe(10);
+    expect(restore(JSON.stringify({ ...p, attempt }))).toEqual(result);
+    expect(finishQuiz(result, 5).attempt).toBeUndefined();
+  });
   it("сохраняет старое прохождение; повтор теста увеличивает XP только за улучшение", () => {
     const old = restore(JSON.stringify({ ...guest, unlocked: 5, visited: true }))!;
     expect(xp(old)).toBe(10);
