@@ -46,10 +46,19 @@ export function Learning() {
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
   if (screen === "sim" && p) return <>
     <View style={{ paddingHorizontal: 14 }}>
-      <Action link label={t("learn.return")} press={() => go("lesson")} />
+      <Action link label={t(steps[index] === "watch" && p.visited ? "learn.returnDone" : "learn.return")} press={() => go("lesson")} />
     </View>
     <SimulationScreen onEnd={steps[index] === "watch" && !p.visited ? () => save({ ...p, visited: true }) : undefined} />
   </>;
+  if (screen === "lesson" && p) return <Lesson key={index} progress={p} index={index} day={day}
+    error={error} back={() => go("path")} open={() => go("sim")}
+    checkpoint={review => { if (index === p.unlocked) save({ ...p, review }); }}
+    next={() => {
+      const updated = advance(p, index, today());
+      if (updated !== p) save(updated);
+      if (index + 1 === steps.length || (updated !== p && index + 1 === daily(updated, updated.day).end)) go("path");
+      else study(index + 1);
+    }} />;
   return <ScrollView key={screen + index} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
     contentContainerStyle={{ flexGrow: 1, padding: 22, paddingBottom: 36, maxWidth: 620, width: "100%", alignSelf: "center", gap: 16 }}>
     {error && <Copy>{t("learn.fail")}</Copy>}
@@ -116,16 +125,6 @@ export function Learning() {
       {steps.map((step, i) => <Action key={step} disabled={i > p.unlocked} primary={i === p.unlocked}
         label={[(i + 1) + ".", t(`learn.${step}`), i < p.unlocked ? "✓" : ""].join(" ").trim()} press={() => study(i)} />)}
       <Copy muted>{t("learn.local")}</Copy>
-    </>}
-    {screen === "lesson" && p && <>
-      <Action link label={t("learn.path")} press={() => go("path")} />
-      <Meter fraction={(index + 1) / steps.length} />
-      <Lesson progress={p} index={index} day={day} open={() => go("sim")} next={() => {
-        const updated = advance(p, index, today());
-        if (updated !== p) save(updated);
-        if (index + 1 === steps.length || (updated !== p && index + 1 === daily(updated, updated.day).end)) go("path");
-        else study(index + 1);
-      }} />
     </>}
   </ScrollView>;
 }

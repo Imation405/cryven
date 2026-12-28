@@ -3,7 +3,14 @@ export const budgets = [5, 15, 30, 60] as const;
 export type Profile = { goal: typeof goals[number]; familiar: boolean; minutes: number; exam: string };
 export const initial: Profile = { goal: "networks", familiar: false, minutes: 15, exam: "" };
 export const steps = ["intro", "watch", "gateway", "quiz", "review"] as const;
-export type Progress = { profile: Profile; unlocked: number; day: string; start: number; visited: boolean };
+export type Review = { card: number; shown: boolean };
+export type Progress = { profile: Profile; unlocked: number; day: string; start: number; visited: boolean; review?: Review };
+
+export function resumeReview(p: Progress, count: number): Review {
+  const r = p.review;
+  return steps[p.unlocked] === "review" && r && Number.isInteger(r.card) &&
+    r.card >= 0 && r.card < count && typeof r.shown === "boolean" ? r : { card: 0, shown: false };
+}
 
 export function today(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, "0")).join("-");
@@ -41,5 +48,5 @@ export function daily(p: Progress, day: string) {
 
 export function advance(p: Progress, index: number, day: string): Progress {
   if (index !== p.unlocked || index >= steps.length || (steps[index] === "watch" && !p.visited)) return p;
-  return { ...p, day, start: daily(p, day).start, unlocked: index + 1 };
+  return { ...p, review: undefined, day, start: daily(p, day).start, unlocked: index + 1 };
 }

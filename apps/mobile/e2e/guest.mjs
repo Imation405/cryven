@@ -38,8 +38,8 @@ try {
   await click("Продолжить");
   await click("Открыть симуляцию");
   await page.getByText(/Событие 30 из 30/).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(1200);
-  await click("К уроку");
+  await click("Готово · К уроку");
+  await see("Симуляция пройдена");
   await click("Дальше");
   await see("План на сегодня выполнен");
   await click("Продолжить");
@@ -48,10 +48,18 @@ try {
   await see("Попробуйте ещё раз");
   await click("ff:ff:ff:ff:ff:ff — широковещательный адрес");
   await see("Верно");
+  const action = await button("Дальше").boundingBox();
+  assert(action && action.y + action.height <= page.viewportSize().height);
   await click("Дальше");
   for (let i = 1; i <= 3; i++) {
     await see("Карточка " + i + " из 3");
     await click("Показать ответ");
+    if (i === 2) {
+      await page.reload();
+      await click("Продолжить");
+      await see("Карточка 2 из 3");
+      await see("Дальше");
+    }
     await click(i === 3 ? "Завершить повторение" : "Дальше");
   }
   await page.reload();

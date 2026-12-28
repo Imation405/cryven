@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, daily, initial, restore, steps, today, validDate, type Progress } from "./progress";
+import { advance, daily, initial, restore, resumeReview, steps, today, validDate, type Progress } from "./progress";
 
 const day = "2026-12-31";
 const tomorrow = "2027-01-01";
@@ -8,6 +8,14 @@ const guest: Progress = {
 };
 
 describe("Гостевой путь", () => {
+  it("восстанавливает карточку и сторону, старые и некорректные данные открывают первую", () => {
+    const old = { ...guest, unlocked: 4, visited: true };
+    const current = { ...old, review: { card: 1, shown: true } };
+    expect(resumeReview(restore(JSON.stringify(current))!, 3)).toEqual(current.review);
+    expect(resumeReview(old, 3)).toEqual({ card: 0, shown: false });
+    expect(resumeReview(current, 1)).toEqual({ card: 0, shown: false });
+    expect(advance(current, 4, day).review).toBeUndefined();
+  });
   it("закрывает переходы через шаг и требует завершить симуляцию", () => {
     expect(advance(guest, 2, day)).toBe(guest);
     const watch = advance(guest, 0, day);
