@@ -1,0 +1,18 @@
+export const quizRu = {
+  "quiz.number": "Вопрос {n} из {total}",
+  "quiz.check": "Проверить",
+  "quiz.incorrect": "Неверно",
+  "quiz.score": "Верно: {n} из {total}",
+  "quiz.results": "Итоги теста",
+  "quiz.review": "Разбор ошибок",
+  "quiz.perfect": "Все ответы верны. Закрепите материал на карточках.",
+  "quiz.cards": "К карточкам",
+  "quiz.undo": "Отменить последнюю пару",
+  "quiz.match": "Выберите значение: {field}",
+  "quiz.pair": "{field} → {value}",
+  "quiz.order": "Нажимайте на шаги по порядку. Повторное нажатие снимает выбор.",
+  "quiz.item": "{n}. {value}",
+  "quiz.yours": "Ваш ответ: {value}",
+  "quiz.correct": "Правильный ответ: {value}",
+  "quiz.mac": "MAC-адрес получателя",
+} as const;

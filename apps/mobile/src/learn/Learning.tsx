@@ -7,7 +7,8 @@ import { useTheme } from "../theme";
 import { SimulationScreen } from "../sim/SimulationView";
 import { Action, Copy, Meter, Panel } from "./Controls";
 import { Lesson } from "./Lesson";
-import { advance, budgets, daily, goals, initial, restore, steps, today, validDate, type Progress } from "./progress";
+import { About } from "./About";
+import { advance, budgets, daily, finishQuiz, goals, initial, restore, steps, today, validDate, xp, type Progress } from "./progress";
 import { read, write } from "./storage";
 
 function load() {
@@ -18,7 +19,7 @@ function load() {
   } catch { return { progress: null, error: true }; }
 }
 
-type Screen = "welcome" | "goal" | "level" | "time" | "path" | "lesson" | "sim";
+type Screen = "welcome" | "goal" | "level" | "time" | "path" | "lesson" | "sim" | "about";
 
 export function Learning() {
   const theme = useTheme();
@@ -44,6 +45,7 @@ export function Learning() {
   const plan = p && daily(p, day);
   const finished = p?.unlocked === steps.length;
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
+  if (screen === "about") return <About back={() => go(p ? "path" : "welcome")} />;
   if (screen === "sim" && p) return <>
     <View style={{ paddingHorizontal: 14 }}>
       <Action link label={t(steps[index] === "watch" && p.visited ? "learn.returnDone" : "learn.return")} press={() => go("lesson")} />
@@ -53,10 +55,11 @@ export function Learning() {
   if (screen === "lesson" && p) return <Lesson key={index} progress={p} index={index} day={day}
     error={error} back={() => go("path")} open={() => go("sim")}
     checkpoint={review => { if (index === p.unlocked) save({ ...p, review }); }}
-    next={() => {
-      const updated = advance(p, index, today());
+    saveQuiz={attempt => save({ ...p, attempt })}
+    next={score => {
+      const updated = advance(score === undefined ? p : finishQuiz(p, score), index, today());
       if (updated !== p) save(updated);
-      if (index + 1 === steps.length || (updated !== p && index + 1 === daily(updated, updated.day).end)) go("path");
+      if (index + 1 === steps.length || (index === p.unlocked && index + 1 === daily(updated, updated.day).end)) go("path");
       else study(index + 1);
     }} />;
   return <ScrollView key={screen + index} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
@@ -114,17 +117,23 @@ export function Learning() {
       </View>
       <Panel>
         <Copy muted>{t("learn.today", { n: p.profile.minutes })}</Copy>
+        <Copy>{t("learn.experience", { xp: xp(p), steps: p.unlocked, total: steps.length })}</Copy>
+        {p.best !== undefined && <Copy muted>{t("learn.record", { correct: p.best })}</Copy>}
         <Copy>{finished ? t("learn.finished") : plan.done ? t("learn.done") :
           t("learn.plan", { done: p.unlocked - plan.start, total: plan.end - plan.start })}</Copy>
         <Meter fraction={plan.done ? 1 : (p.unlocked - plan.start) / (plan.end - plan.start)} />
         <Action primary label={t(finished ? "learn.repeat" : p.unlocked ? "learn.resume" : "learn.start")}
           press={() => study(finished ? 0 : p.unlocked)} />
+        {p.unlocked > steps.indexOf("quiz") && (p.attempt || p.best === undefined) &&
+          <Action link label={t(p.attempt ? "learn.continueQuiz" : "learn.newQuiz")} press={() => study(steps.indexOf("quiz"))} />}
       </Panel>
       <Copy muted>{tracks["track.basics.title"]} · {tracks["track.basics.mod.ip-and-arp"]}</Copy>
       <Copy title>{lessons["les.arp-basics.title"]}</Copy>
       {steps.map((step, i) => <Action key={step} disabled={i > p.unlocked} primary={i === p.unlocked}
         label={[(i + 1) + ".", t(`learn.${step}`), i < p.unlocked ? "✓" : ""].join(" ").trim()} press={() => study(i)} />)}
+      <Copy muted>{t("learn.xpRule")}</Copy>
       <Copy muted>{t("learn.local")}</Copy>
     </>}
+    {(screen === "welcome" || screen === "path") && <Action link label={t("about.title")} press={() => go("about")} />}
   </ScrollView>;
 }

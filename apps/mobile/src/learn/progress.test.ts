@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, daily, initial, restore, resumeReview, steps, today, validDate, type Progress } from "./progress";
+import { advance, daily, finishQuiz, initial, restore, resumeReview, steps, today, validDate, xp, type Progress } from "./progress";
 
 const day = "2026-12-31";
 const tomorrow = "2027-01-01";
@@ -8,6 +8,24 @@ const guest: Progress = {
 };
 
 describe("Гостевой путь", () => {
+  it("сохраняет старое прохождение; повтор теста увеличивает XP только за улучшение", () => {
+    const old = restore(JSON.stringify({ ...guest, unlocked: 5, visited: true }))!;
+    expect(xp(old)).toBe(10);
+    const first = finishQuiz(old, 3);
+    expect(xp(first)).toBe(16);
+    expect(xp(finishQuiz(first, 1))).toBe(16);
+    expect(xp(finishQuiz(first, 5))).toBe(20);
+    expect(first.unlocked).toBe(5);
+  });
+  it("восстанавливает проверенные ответы и отбрасывает повреждённую попытку без потери профиля", () => {
+    const attempt = { answers: [["a"]], feedback: true };
+    const p = { ...guest, unlocked: 3, visited: true, attempt };
+    expect(restore(JSON.stringify(p))?.attempt).toEqual(attempt);
+    const reset = restore(JSON.stringify({ ...p, attempt: { answers: [[]] }, best: 42 }))!;
+    expect(reset.unlocked).toBe(3);
+    expect(xp(reset)).toBe(0);
+    expect(reset.attempt).toBeUndefined();
+  });
   it("восстанавливает карточку и сторону, старые и некорректные данные открывают первую", () => {
     const old = { ...guest, unlocked: 4, visited: true };
     const current = { ...old, review: { card: 1, shown: true } };

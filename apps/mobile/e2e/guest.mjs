@@ -19,6 +19,9 @@ try {
   const click = name => button(name).click();
   const see = text => page.getByText(text, { exact: true }).waitFor();
   await page.goto("https://cryven.test");
+  await click("О приложении");
+  await see("Версия обновления: B1.2");
+  await click("Назад");
   await click("Начать без регистрации");
   await click("Подготовиться к CCNA");
   await click("Дальше");
@@ -45,12 +48,33 @@ try {
   await click("Продолжить");
   await click("Дальше");
   await click("00:00:00:00:00:00");
-  await see("Попробуйте ещё раз");
-  await click("ff:ff:ff:ff:ff:ff — широковещательный адрес");
-  await see("Верно");
+  await click("Проверить");
+  await see("Неверно");
   const action = await button("Дальше").boundingBox();
   assert(action && action.y + action.height <= page.viewportSize().height);
   await click("Дальше");
+  await page.reload();
+  await click("Продолжить");
+  await see("Вопрос 2 из 5");
+  await click("У PC1: 10.0.1.1 → MAC интерфейса R1");
+  await click("У R1: 10.0.1.10 → MAC PC1");
+  const check = async () => {
+    await click("Проверить");
+    await see("Верно");
+    await click("Дальше");
+  };
+  await check();
+  for (const value of ["1 (запрос)", "10.0.1.10", "10.0.1.1", "00:00:00:00:00:00"]) await click(value);
+  await check();
+  for (const name of [/^PC1 определяет/, /^PC1 рассылает/, /^R1 отвечает/, /^PC1 отправляет/])
+    await page.getByRole("button", { name }).click();
+  await check();
+  await page.getByRole("textbox").fill("02:00:00:00:10:01");
+  await click("Проверить");
+  await click("Итоги теста");
+  await see("Верно: 4 из 5");
+  await see("Разбор ошибок");
+  await click("К карточкам");
   for (let i = 1; i <= 3; i++) {
     await see("Карточка " + i + " из 3");
     await click("Показать ответ");
@@ -63,6 +87,12 @@ try {
     await click(i === 3 ? "Завершить повторение" : "Дальше");
   }
   await page.reload();
+  await see("Урок и повторение пройдены");
+  await see("18 XP · Пройдено шагов: 5 из 5");
+  await see("Лучший результат: 4 из 5");
+  await click("О приложении");
+  await see("Версия обновления: B1.2");
+  await click("Назад");
   await see("Урок и повторение пройдены");
   assert.deepEqual(errors, []);
   console.log("Guest path passed");

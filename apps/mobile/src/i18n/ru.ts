@@ -1,5 +1,15 @@
 // Тексты интерфейса (ru). Ключи общие для всех языков; uz и en появятся рядом.
+import { aboutRu } from "./about";
+import { quizRu } from "./quiz";
+
 export const ru = {
+  ...aboutRu,
+  ...quizRu,
+  "learn.experience": "{xp} XP · Пройдено шагов: {steps} из {total}",
+  "learn.record": "Лучший результат: {correct} из 5",
+  "learn.newQuiz": "Новый тест · 5 вопросов",
+  "learn.continueQuiz": "Продолжить тест",
+  "learn.xpRule": "За урок — 10 XP, за каждый верный ответ в лучшей попытке — 2 XP.",
   "learn.brand": "Cryven",
   "learn.welcome": "Проследите путь пакета",
   "learn.pitch": "Запустите ping между двумя компьютерами. Узнайте, как первый из них находит шлюз и куда уходит ответ.",
