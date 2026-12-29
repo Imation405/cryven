@@ -5,6 +5,7 @@ import { homeRu } from "./home";
 import { glossaryRu } from "./glossary";
 import { editProfileRu } from "./editProfile";
 import { courseRu } from "./course";
+import { previewRu } from "./preview";
 
 export const ru = {
   ...aboutRu,
@@ -13,6 +14,7 @@ export const ru = {
   ...glossaryRu,
   ...editProfileRu,
   ...courseRu,
+  ...previewRu,
   "learn.experience": "{xp} XP · Пройдено шагов: {steps} из {total}",
   "learn.record": "Лучший результат: {correct} из 5",
   "learn.newQuiz": "Новый тест · 5 вопросов",

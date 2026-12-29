@@ -10,7 +10,7 @@ try {
   page.on("pageerror", e => { errors.push(e.message); console.error(e.message); });
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
-    if (url.origin !== "https://cryven.test") return route.abort();
+    if (url.origin !== "https://localhost") return route.abort();
     const path = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
     const mime = { js: "text/javascript", wasm: "application/wasm", html: "text/html", png: "image/png" };
     await route.fulfill({ body: await readFile(new URL("../dist/" + path, import.meta.url)), contentType: mime[path.split(".").pop()] });
@@ -22,9 +22,9 @@ try {
   const capture = async name => {
     if (process.env.CRYVEN_SHOTS) await page.screenshot({ path: process.env.CRYVEN_SHOTS + "/" + name + ".png" });
   };
-  await page.goto("https://cryven.test");
+  await page.goto("https://localhost");
   await click("О приложении");
-  await see("Версия обновления: B1.4");
+  await see("Версия обновления: B1.4.1");
   await click("Назад");
   await click("Начать без регистрации");
   await click("Подготовиться к CCNA");
@@ -36,12 +36,12 @@ try {
   await click("5 мин");
   await click("Открыть путь");
   await see("Текущий шаг");
-  await capture("B14-path");
+  await capture("B141-path");
   const saved = () => page.evaluate(() => localStorage.getItem("cryven-guest-v1"));
   const before = await saved();
   assert(before);
   await tab("Практика").click();
-  await capture("B14-practice");
+  await capture("B141-practice");
   await click("Запустить симулятор");
   await page.getByText(/Событие 30 из 30/).waitFor({ timeout: 30000 });
   await click("К практике");
@@ -56,7 +56,7 @@ try {
   const search = page.getByRole("textbox", { name: "Поиск терминов" });
   await search.fill("Default gateway");
   await see("Шлюз по умолчанию");
-  await capture("B14-glossary-small");
+  await capture("B141-glossary-small");
   await click("Открыть урок об ARP");
   await click("Справочник");
   assert.equal(await search.inputValue(), "Default gateway");
@@ -91,9 +91,71 @@ try {
   const action = await button("Дальше").boundingBox();
   assert(action && action.y + action.height <= page.viewportSize().height);
   await click("Дальше");
+  await see("Вопрос 2 из 5");
+  const unfinished = await saved();
+  await click("Путь");
+  const router = "Что маршрутизатор делает с пакетом";
+  assert(await button(router).isDisabled());
+
+  // Отладка закрытой темы и ARP не должна перезаписать незавершённую попытку.
+  await tab("Практика").click();
+  await click("Отладка уроков");
+  await click(router);
+  await button("Вопрос 3").waitFor();
+  await capture("B141-debug-menu");
+  await click("С начала");
+  await see("Шаг 1 из 9");
+  await click("К выбору");
+  await click("Вопрос 3");
+  await see("Вопрос 3 из 4");
+  assert(await button("Проверить").isDisabled());
+  await capture("B141-debug-question");
+  await click("Ответить верно");
+  await see("Верно");
+  await click("Дальше");
+  await see("Вопрос 4 из 4");
+  await click("Заполнить до конца");
+  await see("Верно: 4 из 4");
+  await click("К карточкам");
+  for (let i = 1; i <= 3; i++) {
+    await click("Показать ответ");
+    await click(i === 3 ? "Завершить повторение" : "Дальше");
+  }
+  await click("Все уроки");
+  assert.equal(await saved(), unfinished);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await click("ARP: как узнать MAC-адрес по IP");
+  await button("Вопрос 5").waitFor();
+  await capture("B141-debug-small");
+  await click("Итоги теста");
+  await see("Верно: 5 из 5");
+  await click("К выбору");
+  await click("К тесту");
+  const fill = await button("Заполнить до конца").boundingBox();
+  assert(fill && fill.x >= 0 && fill.x + fill.width <= 320 && fill.y + fill.height <= 568);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await click("00:00:00:00:00:00");
+  await click("Проверить");
+  await see("Неверно");
+  await click("Дальше");
+  await click("Заполнить до конца");
+  await see("Верно: 4 из 5");
+  await see("Разбор ошибок");
+  await click("К выбору");
+  await click("К карточкам");
+  await see("Карточка 1 из 3");
+  await click("К выбору");
+  await click("Все уроки");
+  await click("К практике");
+  await tab("Путь").click();
+  assert(await button(router).isDisabled());
+  assert.equal(await saved(), unfinished);
   await page.reload();
   await click("Продолжить");
   await see("Вопрос 2 из 5");
+  assert.equal(await saved(), unfinished);
+  assert.equal(await button("Ответить верно").count(), 0);
+  assert.equal(await button("Заполнить до конца").count(), 0);
   await click("У PC1: 10.0.1.1 → MAC интерфейса R1");
   await click("У R1: 10.0.1.10 → MAC PC1");
   const check = async () => {
@@ -137,7 +199,7 @@ try {
   await see("18 XP");
   await see("ARP · Лучший результат: 4 из 5");
   await click("О приложении");
-  await see("Версия обновления: B1.4");
+  await see("Версия обновления: B1.4.1");
   await click("Назад");
   await see("Пройдено уроков: 1 из 5");
   await tab("Профиль").click();
@@ -147,12 +209,12 @@ try {
   await see("Шагов за сегодня: 5 · План: 2");
   await click("Настроить обучение");
   await see("Настройки обучения");
-  await capture("B14-settings");
+  await capture("B141-settings");
   await click("15 мин");
   await click("Сохранить");
   await see("15 мин в день");
   await see("18 XP");
-  await capture("B14-profile");
+  await capture("B141-profile");
   await click("О приложении");
   await click("Назад");
   await see("Лучший результат теста: 80%");
@@ -169,13 +231,13 @@ try {
   await page.reload();
   await see("10 XP");
   await see("Пройдено уроков: 1 из 5");
-  await capture("B14-legacy");
+  await capture("B141-legacy");
   await click("Показать шаги ARP");
   await see("Тест по ARP доступен отдельно");
   assert(await button("ICMP и ping").isDisabled());
   await tab("Профиль").click();
   await see("Тест по ARP доступен отдельно");
-  await capture("B14-legacy-profile");
+  await capture("B141-legacy-profile");
   await click("Пройти тест по ARP");
   await see("Вопрос 1 из 5");
   await click("Профиль");
@@ -195,7 +257,7 @@ try {
   await click("Сохранить");
   await click("Перейти к уроку");
   await see("Что маршрутизатор делает с пакетом");
-  await capture("B14-router");
+  await capture("B141-router");
   await click("Дальше");
   await click("Дальше");
   await see("Пять шагов маршрутизатора");
@@ -209,7 +271,7 @@ try {
   await page.getByRole("tab", { name: "Пакет", selected: true }).waitFor();
   await page.getByText(/^Событие 12 из 30/).waitFor();
   await button("Пуск").waitFor();
-  await capture("B14-packet");
+  await capture("B141-packet");
   await click("К уроку");
   await click("Лестница · с события 12");
   await page.getByRole("tab", { name: "Лестница", selected: true }).waitFor();
@@ -219,6 +281,8 @@ try {
   await click("Дальше");
   await click("К тесту");
   await see("Вопрос 1 из 4");
+  assert.equal(await button("Ответить верно").count(), 0);
+  assert.equal(await button("Заполнить до конца").count(), 0);
   await click("Отбросит пакет и отправит PC1 сообщение ICMP Time Exceeded");
   await check();
   await page.reload();
@@ -247,7 +311,7 @@ try {
   await see("28 XP");
   await see("Пройдено уроков: 2 из 5");
   assert(await button("ICMP и ping").isEnabled());
-  await capture("B14-next");
+  await capture("B141-next");
   assert.deepEqual(errors, []);
   console.log("Guest path passed");
 } finally {

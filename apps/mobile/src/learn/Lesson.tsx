@@ -9,7 +9,8 @@ import { t } from "../i18n";
 import { Action, Copy, Meter, Panel } from "./Controls";
 import { daily, resumeReview, steps, type Progress, type Review } from "./progress";
 
-export function Lesson({ progress, index, day, open, next, back, backLabel, checkpoint, error, saveQuiz }: {
+export function Lesson({ progress, index, day, open, next, back, backLabel, checkpoint, error, saveQuiz, preview = false }: {
+  preview?: boolean;
   backLabel: string;
   error: boolean; back: () => void; checkpoint: (r: Review) => void;
   progress: Progress; index: number; day: string; open: () => void; next: (score?: number) => void;
@@ -23,7 +24,7 @@ export function Lesson({ progress, index, day, open, next, back, backLabel, chec
   const step = steps[index]!;
   const last = card === deck.cards.length - 1;
   const footer = <View style={{ gap: 8, paddingVertical: 10 }}>
-    {step === "watch" && !progress.visited ?
+    {step === "watch" && !progress.visited && !preview ?
       <Action primary label={t("learn.open")} press={open} /> :
       step === "review" && !shown ?
       <Action primary label={t("learn.flip")} press={() => change({ card, shown: true })} /> :
@@ -39,7 +40,7 @@ export function Lesson({ progress, index, day, open, next, back, backLabel, chec
     </View>
     <Meter fraction={(index + 1) / steps.length} />
     {error && <Copy>{t("learn.fail")}</Copy>}
-    {step === "quiz" ? <Quiz initial={progress.attempt} onSave={saveQuiz} onFinish={next}
+    {step === "quiz" ? <Quiz initial={progress.attempt} onSave={saveQuiz} onFinish={next} preview={preview}
       returnToPath={progress.unlocked === steps.length} /> : <>
     <ScrollView key={card} style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 18, gap: 16 }}>
     <Copy title>{t(`learn.${step}`)}</Copy>
@@ -50,7 +51,7 @@ export function Lesson({ progress, index, day, open, next, back, backLabel, chec
     {step === "watch" && <>
       <Copy>{t(progress.visited ? "learn.passed" : "learn.task")}</Copy>
       <Panel><Copy>{t(`learn.${daily(progress, day).focus}`)}</Copy></Panel>
-      {progress.visited && <Action label={t("learn.replay")} press={open} />}
+      {(progress.visited || preview) && <Action label={t(progress.visited ? "learn.replay" : "learn.open")} press={open} />}
     </>}
     {step === "gateway" && <>
       <Copy>{arp.gateway}</Copy>

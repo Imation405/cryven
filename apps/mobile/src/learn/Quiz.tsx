@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Panel } from "./Controls";
 import { complete, isCorrect, quiz as arpQuiz, solution, type QuizState } from "./quizState";
+import { previewAttempt } from "./preview";
 
 const questions: Record<string, string> = { ...arp, ...catalog.strings };
 const text = (key: string) => questions[key]!;
@@ -65,7 +66,8 @@ function Choices({ q, draft, change }: { q: Question; draft: string[]; change: (
   </>;
 }
 
-export function Quiz({ initial, onSave, onFinish, bank: quiz = arpQuiz, returnToPath = false }: {
+export function Quiz({ initial, onSave, onFinish, bank: quiz = arpQuiz, returnToPath = false, preview = false }: {
+  preview?: boolean;
   bank?: Question[]; returnToPath?: boolean;
   initial?: QuizState; onSave: (state: QuizState) => void; onFinish: (correct: number) => void;
 }) {
@@ -77,15 +79,23 @@ export function Quiz({ initial, onSave, onFinish, bank: quiz = arpQuiz, returnTo
   const q = quiz[index];
   const mistakes = answers.flatMap((values, i) => isCorrect(quiz[i]!, values) ? [] : [i]);
   const score = answers.length - mistakes.length;
-  const forward = () => {
-    if (!q) return onFinish(score);
+  const display = (next: QuizState) => {
     Keyboard.dismiss();
-    const next = { answers: feedback ? answers : [...answers, draft], feedback: !feedback };
     setState(next);
     change([]);
-    onSave(next);
+    if (!preview) onSave(next);
+  };
+  const forward = () => {
+    if (!q) return onFinish(score);
+    display({ answers: feedback ? answers : [...answers, draft], feedback: !feedback });
   };
   const button = <View style={{ paddingVertical: 10 }}>
+    {preview && q && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 }}>
+      {!feedback && <Action link label={t("preview.correct")}
+        press={() => display({ answers: [...answers, solution(q)], feedback: true })} />}
+      {answers.length < quiz.length && <Action link label={t("preview.finish")}
+        press={() => display(previewAttempt(quiz, answers))} />}
+    </View>}
     <Action primary disabled={!!q && !feedback && !complete(q, draft)} press={forward}
       label={t(!q ? (returnToPath ? "quiz.backPath" : "quiz.cards") : !feedback ? "quiz.check" : answers.length === quiz.length ? "quiz.results" : "learn.next")} />
   </View>;

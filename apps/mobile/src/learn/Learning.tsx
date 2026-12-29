@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppState, Image, ScrollView, TextInput, View } from "react-native";
+import { AppState, Image, Platform, ScrollView, TextInput, View } from "react-native";
+import Constants from "expo-constants";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { SimulationScreen } from "../sim/SimulationView";
@@ -11,6 +12,8 @@ import { ProfileView } from "./ProfileView";
 import { EditProfile } from "./EditProfile";
 import { CoursePath } from "./CoursePath";
 import { TopicView } from "./TopicView";
+import { LessonPreview } from "./LessonPreview";
+import { previewAvailable } from "./preview";
 import type { Topic } from "./course";
 import { Tabs, type Tab } from "./Tabs";
 import { advance, budgets, daily, finishQuiz, goals, initial, restore, saveAttempt, steps, today, validDate, type Progress } from "./progress";
@@ -24,7 +27,10 @@ function load() {
   } catch { return { progress: null, error: true }; }
 }
 
-type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" | "about" | "edit" | "topic";
+const allowPreview = __DEV__ || previewAvailable(Platform.OS, Constants.platform?.ios?.buildNumber,
+  Platform.OS === "web" && typeof location !== "undefined" ? location.hostname : undefined);
+
+type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" | "about" | "edit" | "topic" | "preview";
 
 export function Learning() {
   const theme = useTheme();
@@ -53,6 +59,7 @@ export function Learning() {
   const exam = date.trim().split(".").reverse().join("-");
   const invalid = !!exam && (!validDate(exam) || exam < day);
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
+  if (screen === "preview" && allowPreview) return <LessonPreview back={home} />;
   if (screen === "edit" && p) return <EditProfile profile={p.profile} day={day} cancel={home}
     save={profile => { save({ ...p, profile }); home(); }} />;
   if (screen === "topic" && topic && p) return <TopicView topic={topic} state={p.course?.[topic.id] ?? { step: 0 }}
@@ -151,6 +158,7 @@ export function Learning() {
         <Action primary label={t("home.startSim")} press={() => go("freeSim")} />
       </Panel>
       <Copy muted>{t("home.noCredit")}</Copy>
+      {allowPreview && <Action label={t("preview.title")} press={() => go("preview")} />}
     </>}
     {screen === "home" && tab === "reference" &&
       <Glossary query={query} change={changeQuery} openLesson={() => study(0)} />}
