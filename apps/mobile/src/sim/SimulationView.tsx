@@ -103,6 +103,7 @@ function Legend({ plan, theme }: { plan: Plan; theme: Theme }) {
 }
 
 type ViewKind = "scheme" | "ladder" | "packet" | "tables";
+type SimulationProps = { onEnd?: () => void; startAt?: { view: "packet" | "ladder"; seq: number } };
 const VIEW_KEYS: Record<ViewKind, TextKey> = { scheme: "sim.view.scheme", ladder: "sim.view.ladder", packet: "sim.view.packet", tables: "sim.view.tables" };
 /** С этой ширины схема — слева, лестница и пакет — справа (планшет); уже — всё вкладками. */
 const SIDE_BY_SIDE = 760;
@@ -129,15 +130,17 @@ function ViewTabs({ views, value, onChange, theme }: { views: readonly ViewKind[
   );
 }
 
-export function SimulationView({ plan, onEnd }: { plan: Plan; onEnd?: () => void }) {
+export function SimulationView({ plan, onEnd, startAt }: SimulationProps & { plan: Plan }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE && height >= 540;
   const camera = useSharedValue({ ...FIT_CAMERA });
-  const [view, setView] = useState<ViewKind>("scheme");
+  // В трассе seq начинается с нуля. Только панель управления показывает номер с единицы.
+  const start = startAt && plan.events[startAt.seq]?.seq === startAt.seq ? startAt : undefined;
+  const [view, setView] = useState<ViewKind>(start?.view ?? "scheme");
   const active = wide && view === "scheme" ? "ladder" : view;
   const visible = (kind: ViewKind) => kind === active || (wide && kind === "scheme");
-  const playback = usePlayback(plan, visible("scheme"));
+  const playback = usePlayback(plan, visible("scheme"), start?.seq);
   useEffect(() => {
     if (playback.view.ended) onEnd?.();
   }, [playback.view.ended, onEnd]);
@@ -318,13 +321,13 @@ function Stage({ visible, camera, plan, clock, event }: {
   );
 }
 
-export function SimulationScreen({ onEnd }: { onEnd?: () => void }) {
+export function SimulationScreen(props: SimulationProps) {
   const theme = useTheme();
   const loaded = useMemo(() => pingPlan(), []);
   return (
     <View style={styles.root}>
       {loaded.ok
-        ? <SimulationView plan={loaded.value} onEnd={onEnd} />
+        ? <SimulationView plan={loaded.value} {...props} />
         : <Text style={[styles.hint, { color: theme.sim.packet.drop }]}>{t("sim.error", { error: loaded.error })}</Text>}
     </View>
   );

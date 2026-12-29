@@ -1,13 +1,15 @@
 import type { Choice, Question } from "@cryven/content-schema";
 import { useState } from "react";
 import { Keyboard, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
-import questions from "../../../../content/i18n/ru/questions.json";
+import arp from "../../../../content/i18n/ru/questions.json";
+import catalog from "./lessons.ru.json";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Panel } from "./Controls";
-import { complete, isCorrect, quiz, solution, type QuizState } from "./quizState";
+import { complete, isCorrect, quiz as arpQuiz, solution, type QuizState } from "./quizState";
 
-const text = (key: string) => questions[key as keyof typeof questions];
+const questions: Record<string, string> = { ...arp, ...catalog.strings };
+const text = (key: string) => questions[key]!;
 const label = (choice: Choice) => text(choice.text_key);
 
 function describe(q: Question, values: string[]) {
@@ -22,7 +24,7 @@ function describe(q: Question, values: string[]) {
 }
 
 function Explanation({ q, values }: { q: Question; values: string[] }) {
-  const references = q.source.split("; ").filter(part => part.startsWith("RFC "));
+  const references = q.source.split("; ").filter(part => /^(RFC |IEEE )/.test(part));
   return <Panel>
     <Copy>{t("quiz.yours", { value: describe(q, values) })}</Copy>
     {!isCorrect(q, values) && <Copy>{t("quiz.correct", { value: describe(q, solution(q)) })}</Copy>}
@@ -34,7 +36,7 @@ function Explanation({ q, values }: { q: Question; values: string[] }) {
 function Choices({ q, draft, change }: { q: Question; draft: string[]; change: (ids: string[]) => void }) {
   const theme = useTheme();
   if (q.type === "input") return <TextInput value={draft[0] ?? ""} onChangeText={value => change([value])}
-    accessibilityLabel={t("quiz.mac")} placeholder={q.placeholder_key && text(q.placeholder_key)}
+    accessibilityLabel={t(q.answer.kind === "number" ? "quiz.numberAnswer" : "quiz.mac")} placeholder={q.placeholder_key && text(q.placeholder_key)}
     maxLength={32} autoCorrect={false} autoCapitalize="none" returnKeyType="done"
     placeholderTextColor={theme.muted}
     style={{ fontSize: 17, backgroundColor: theme.sim.deviceFill, color: theme.text, borderRadius: 16, padding: 16 }} />;
@@ -63,7 +65,8 @@ function Choices({ q, draft, change }: { q: Question; draft: string[]; change: (
   </>;
 }
 
-export function Quiz({ initial, onSave, onFinish }: {
+export function Quiz({ initial, onSave, onFinish, bank: quiz = arpQuiz, returnToPath = false }: {
+  bank?: Question[]; returnToPath?: boolean;
   initial?: QuizState; onSave: (state: QuizState) => void; onFinish: (correct: number) => void;
 }) {
   const [{ answers, feedback }, setState] = useState<QuizState>(initial ?? { answers: [], feedback: false });
@@ -84,7 +87,7 @@ export function Quiz({ initial, onSave, onFinish }: {
   };
   const button = <View style={{ paddingVertical: 10 }}>
     <Action primary disabled={!!q && !feedback && !complete(q, draft)} press={forward}
-      label={t(!q ? "quiz.cards" : !feedback ? "quiz.check" : answers.length === quiz.length ? "quiz.results" : "learn.next")} />
+      label={t(!q ? (returnToPath ? "quiz.backPath" : "quiz.cards") : !feedback ? "quiz.check" : answers.length === quiz.length ? "quiz.results" : "learn.next")} />
   </View>;
   return <>
     <ScrollView key={index + ":" + feedback} style={{ flex: 1 }} automaticallyAdjustKeyboardInsets
@@ -96,7 +99,7 @@ export function Quiz({ initial, onSave, onFinish }: {
         {feedback ? <Explanation q={q} values={answers[index]!} /> : <Choices q={q} draft={draft} change={change} />}
       </> : <>
         <Copy title>{t("quiz.score", { n: score, total: quiz.length })}</Copy>
-        <Copy>{t(mistakes.length ? "quiz.review" : "quiz.perfect")}</Copy>
+        <Copy>{t(mistakes.length ? "quiz.review" : returnToPath ? "quiz.allCorrect" : "quiz.perfect")}</Copy>
         {mistakes.map(i => <View key={i} style={{ gap: 12 }}>
           <Copy>{text(quiz[i]!.text_key)}</Copy>
           <Explanation q={quiz[i]!} values={answers[i]!} />

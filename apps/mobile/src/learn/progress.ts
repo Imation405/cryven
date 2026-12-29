@@ -1,4 +1,5 @@
 import { isCorrect, quiz, validQuizState, type QuizState } from "./quizState";
+import { courseXP, restoreCourse, type Course } from "./course";
 
 export const goals = ["networks", "ccna", "mikrotik", "work"] as const;
 export const budgets = [5, 15, 30, 60] as const;
@@ -8,12 +9,20 @@ export const steps = ["intro", "watch", "gateway", "quiz", "review"] as const;
 export type Review = { card: number; shown: boolean };
 export type Progress = {
   profile: Profile; unlocked: number; day: string; start: number; visited: boolean;
-  review?: Review; attempt?: QuizState; best?: number;
+  review?: Review; attempt?: QuizState; best?: number; course?: Course;
 };
 
 // Начисление только за лучший результат и однократное прохождение урока.
 export function xp(p: Progress) {
-  return (p.unlocked === steps.length ? 10 : 0) + 2 * (p.best ?? 0);
+  return (p.unlocked === steps.length ? 10 : 0) + 2 * (p.best ?? 0) + courseXP(p.course);
+}
+
+export function missingResult(p: Progress) {
+  return p.unlocked > steps.indexOf("quiz") && p.best === undefined;
+}
+
+export function completedLessons(p: Progress) {
+  return Number(p.unlocked === steps.length) + Object.values(p.course ?? {}).filter(s => s.finishedOn).length;
 }
 
 export function finishQuiz(p: Progress, score: number): Progress {
@@ -53,6 +62,8 @@ export function restore(raw: string | null): Progress | null {
       || !Number.isInteger(p.unlocked) || p.start > p.unlocked || p.unlocked > steps.length) return null;
     if (!validQuizState(p.attempt) || p.unlocked < steps.indexOf("quiz")) delete p.attempt;
     if (p.best === undefined || !Number.isInteger(p.best) || p.best < 0 || p.best > quiz.length) delete p.best;
+    if (p.course && p.unlocked === steps.length) p.course = restoreCourse(p.course, validDate);
+    else delete p.course;
     return p.attempt ? saveAttempt(p, p.attempt) : p;
   } catch { return null; }
 }

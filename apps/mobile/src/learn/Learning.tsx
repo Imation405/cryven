@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { AppState, Image, ScrollView, TextInput, View } from "react-native";
-import tracks from "../../../../content/i18n/ru/tracks.json";
-import lessons from "../../../../content/i18n/ru/lessons.json";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { SimulationScreen } from "../sim/SimulationView";
@@ -10,9 +8,12 @@ import { Lesson } from "./Lesson";
 import { About } from "./About";
 import { Glossary } from "./Glossary";
 import { ProfileView } from "./ProfileView";
-import { StudyMap } from "./StudyMap";
+import { EditProfile } from "./EditProfile";
+import { CoursePath } from "./CoursePath";
+import { TopicView } from "./TopicView";
+import type { Topic } from "./course";
 import { Tabs, type Tab } from "./Tabs";
-import { advance, budgets, daily, finishQuiz, goals, initial, restore, saveAttempt, steps, today, validDate, xp, type Progress } from "./progress";
+import { advance, budgets, daily, finishQuiz, goals, initial, restore, saveAttempt, steps, today, validDate, type Progress } from "./progress";
 import { read, write } from "./storage";
 
 function load() {
@@ -23,7 +24,7 @@ function load() {
   } catch { return { progress: null, error: true }; }
 }
 
-type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" | "about";
+type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" | "about" | "edit" | "topic";
 
 export function Learning() {
   const theme = useTheme();
@@ -33,6 +34,7 @@ export function Learning() {
   const [query, changeQuery] = useState("");
   const [profile, edit] = useState(p?.profile ?? initial);
   const [date, setDate] = useState(profile.exam.split("-").reverse().join("."));
+  const [topic, setTopic] = useState<Topic>();
   const [index, select] = useState(0);
   const [day, setDay] = useState(() => today());
   useEffect(() => {
@@ -46,17 +48,15 @@ export function Learning() {
     catch { update({ progress, error: true }); }
   };
   const study = (i: number) => { select(i); go("lesson"); };
-  const configure = () => {
-    if (!p) return;
-    edit(p.profile);
-    setDate(p.profile.exam.split("-").reverse().join("."));
-    go("goal");
-  };
+  const configure = () => go("edit");
+  const home = () => go("home");
   const exam = date.trim().split(".").reverse().join("-");
   const invalid = !!exam && (!validDate(exam) || exam < day);
-  const plan = p && daily(p, day);
-  const finished = p?.unlocked === steps.length;
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
+  if (screen === "edit" && p) return <EditProfile profile={p.profile} day={day} cancel={home}
+    save={profile => { save({ ...p, profile }); home(); }} />;
+  if (screen === "topic" && topic && p) return <TopicView topic={topic} state={p.course?.[topic.id] ?? { step: 0 }}
+    save={state => save({ ...p, course: { ...p.course, [topic.id]: state } })} back={home} error={error} />;
   if (screen === "about") return <About back={() => go(p ? "home" : "welcome")} />;
   if (screen === "freeSim") return <>
     <View style={{ paddingHorizontal: 14 }}>
@@ -77,7 +77,8 @@ export function Learning() {
     next={score => {
       const updated = advance(score === undefined ? p : finishQuiz(p, score), index, today());
       if (updated !== p) save(updated);
-      if (index + 1 === steps.length || (index === p.unlocked && index + 1 === daily(updated, updated.day).end)) {
+      if (index + 1 === steps.length || (score !== undefined && p.unlocked === steps.length) ||
+          (index === p.unlocked && index + 1 === daily(updated, updated.day).end)) {
         selectTab("path");
         go("home");
       } else study(index + 1);
@@ -98,7 +99,7 @@ export function Learning() {
     </>}
     {setup >= 0 && <>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Action link label={t("learn.back")} press={() => go(setup === 2 ? "level" : setup === 1 ? "goal" : p ? "home" : "welcome")} />
+        <Action link label={t("learn.back")} press={() => go(setup === 2 ? "level" : setup === 1 ? "goal" : "welcome")} />
         <Copy muted>{t("learn.count", { n: setup + 1, total: 3 })}</Copy>
       </View>
       <Meter fraction={(setup + 1) / 3} />
@@ -123,32 +124,23 @@ export function Learning() {
           selected={profile.minutes === minutes} press={() => edit({ ...profile, minutes })} />)}
       </>}
       <View style={{ flex: 1 }} />
-      <Action primary disabled={screen === "level" && invalid} label={t(setup === 2 ? (p ? "home.save" : "learn.show") : "learn.next")} press={() => {
+      <Action primary disabled={screen === "level" && invalid} label={t(setup === 2 ? "learn.show" : "learn.next")} press={() => {
         if (setup < 2) return go(setup ? "time" : "level");
-        save({ ...(p ?? { day, start: 0, unlocked: 0, visited: false }), profile: { ...profile, exam } });
+        save({ day, start: 0, unlocked: 0, visited: false, profile: { ...profile, exam } });
         go("home");
       }} />
     </>}
-    {screen === "home" && tab === "path" && p && plan && <>
+    {screen === "home" && tab === "path" && p && <>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Copy title>{t("learn.path")}</Copy>
         <Action link label={t("learn.settings")} press={configure} />
       </View>
-      <Panel>
-        <Copy muted>{t("learn.today", { n: p.profile.minutes })}</Copy>
-        <Copy>{t("learn.experience", { xp: xp(p), steps: p.unlocked, total: steps.length })}</Copy>
-        {p.best !== undefined && <Copy muted>{t("learn.record", { correct: p.best })}</Copy>}
-        <Copy>{finished ? t("learn.finished") : plan.done ? t("learn.done") :
-          t("learn.plan", { done: p.unlocked - plan.start, total: plan.end - plan.start })}</Copy>
-        <Meter fraction={plan.done ? 1 : (p.unlocked - plan.start) / (plan.end - plan.start)} />
-        <Action primary label={t(finished ? "learn.repeat" : p.unlocked ? "learn.resume" : "learn.start")}
-          press={() => study(finished ? 0 : p.unlocked)} />
-        {p.unlocked > steps.indexOf("quiz") && (p.attempt || p.best === undefined) &&
-          <Action link label={t(p.attempt ? "learn.continueQuiz" : "learn.newQuiz")} press={() => study(steps.indexOf("quiz"))} />}
-      </Panel>
-      <Copy muted>{tracks["track.basics.title"]} · {tracks["track.basics.mod.ip-and-arp"]}</Copy>
-      <Copy title>{lessons["les.arp-basics.title"]}</Copy>
-      <StudyMap unlocked={p.unlocked} study={study} />
+      <CoursePath p={p} day={day} study={study} practice={() => selectTab("practice")}
+        open={next => {
+          if (!p.course?.[next.id]) save({ ...p, course: { ...p.course, [next.id]: { step: 0 } } });
+          setTopic(next);
+          go("topic");
+        }} />
     </>}
     {screen === "home" && tab === "practice" && <>
       <Copy title>{t("home.practice")}</Copy>
@@ -163,7 +155,7 @@ export function Learning() {
     {screen === "home" && tab === "reference" &&
       <Glossary query={query} change={changeQuery} openLesson={() => study(0)} />}
     {screen === "home" && tab === "profile" && p &&
-      <ProfileView p={p} day={day} configure={configure} about={() => go("about")} />}
+      <ProfileView p={p} day={day} test={() => study(steps.indexOf("quiz"))} configure={configure} about={() => go("about")} />}
     {(screen === "welcome" || (screen === "home" && tab === "path")) && <Action link label={t("about.title")} press={() => go("about")} />}
   </ScrollView>
   {screen === "home" && <Tabs active={tab} select={selectTab} />}

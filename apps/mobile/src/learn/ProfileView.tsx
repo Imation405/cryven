@@ -2,16 +2,19 @@ import { Text, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Meter, Panel } from "./Controls";
-import { daily, steps, xp, type Progress } from "./progress";
+import { completedLessons, daily, missingResult, steps, xp, type Progress } from "./progress";
+import { topics, totalLessons } from "./course";
 import { quiz } from "./quizState";
 
-export function ProfileView({ p, day, configure, about }: {
-  p: Progress; day: string; configure: () => void; about: () => void;
+export function ProfileView({ p, day, configure, about, test }: {
+  p: Progress; day: string; configure: () => void; about: () => void; test: () => void;
 }) {
   const theme = useTheme();
   const plan = daily(p, day);
   const target = plan.end - plan.start;
   const done = p.unlocked - plan.start;
+  const completed = completedLessons(p);
+  const extra = Object.values(p.course ?? {}).filter(s => s.finishedOn === day).length;
   const { minutes, familiar, goal, exam } = p.profile;
   return <>
     <Copy title>{t("home.profile")}</Copy>
@@ -27,17 +30,31 @@ export function ProfileView({ p, day, configure, about }: {
     </Panel>
     <Copy title>{t("home.daily")}</Copy>
     <Copy>{t("home.budget", { minutes })}</Copy>
-    {target > 0 ? <>
+    {target > 0 && <>
       <Meter fraction={Math.min(1, done / target)} />
       <Copy muted>{t(done > target ? "home.extra" : "home.steps", { done, total: target })}</Copy>
-    </> : <Copy muted>{t("home.noMore")}</Copy>}
+    </>}
+    {completed > 0 && <Copy muted>{t("course.today", { n: extra + Number(p.day === day && p.unlocked === steps.length) })}</Copy>}
     <Action label={t("home.settings")} press={configure} />
     <Copy title>{t("home.stats")}</Copy>
     <Panel>
-      <Copy>{t("home.mastery", { n: Math.round(p.unlocked * 100 / steps.length) })}</Copy>
-      <Meter fraction={p.unlocked / steps.length} />
-      <Copy>{p.best === undefined ? t("home.noResult") :
-        t("home.skill", { percent: Math.round(100 * p.best / quiz.length) })}</Copy>
+      <Copy>{t("course.stats", { n: completed, total: totalLessons })}</Copy>
+      <Meter fraction={completed / totalLessons} />
+      <Copy>{p.unlocked === steps.length ? t("course.arpDone") : t("course.arpStep", { n: p.unlocked })}</Copy>
+      {missingResult(p) ? <>
+        <Copy muted>{t("course.noScore")}</Copy>
+        <Action link label={t(p.attempt ? "learn.continueQuiz" : "course.test")} press={test} />
+      </> : <Copy muted>{p.best === undefined ? t("home.noResult") :
+        t("home.skill", { percent: Math.round(100 * p.best / quiz.length) })}</Copy>}
+      {topics.map(topic => {
+        const state = p.course?.[topic.id];
+        if (!state) return null;
+        return <View key={topic.id} style={{ gap: 4 }}>
+          <Copy>{topic.title}</Copy>
+          <Copy muted>{state.best === undefined ? t("course.continue") :
+            t("course.record", { n: state.best, total: topic.questions.length })}</Copy>
+        </View>;
+      })}
       <Copy muted>{t("learn.xpRule")}</Copy>
     </Panel>
     <Action link label={t("about.title")} press={about} />

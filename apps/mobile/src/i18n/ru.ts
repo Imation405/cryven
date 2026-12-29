@@ -3,12 +3,16 @@ import { aboutRu } from "./about";
 import { quizRu } from "./quiz";
 import { homeRu } from "./home";
 import { glossaryRu } from "./glossary";
+import { editProfileRu } from "./editProfile";
+import { courseRu } from "./course";
 
 export const ru = {
   ...aboutRu,
   ...quizRu,
   ...homeRu,
   ...glossaryRu,
+  ...editProfileRu,
+  ...courseRu,
   "learn.experience": "{xp} XP · Пройдено шагов: {steps} из {total}",
   "learn.record": "Лучший результат: {correct} из 5",
   "learn.newQuiz": "Новый тест · 5 вопросов",

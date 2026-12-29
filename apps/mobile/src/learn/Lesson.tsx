@@ -39,7 +39,8 @@ export function Lesson({ progress, index, day, open, next, back, backLabel, chec
     </View>
     <Meter fraction={(index + 1) / steps.length} />
     {error && <Copy>{t("learn.fail")}</Copy>}
-    {step === "quiz" ? <Quiz initial={progress.attempt} onSave={saveQuiz} onFinish={next} /> : <>
+    {step === "quiz" ? <Quiz initial={progress.attempt} onSave={saveQuiz} onFinish={next}
+      returnToPath={progress.unlocked === steps.length} /> : <>
     <ScrollView key={card} style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 18, gap: 16 }}>
     <Copy title>{t(`learn.${step}`)}</Copy>
     {step === "intro" && <>

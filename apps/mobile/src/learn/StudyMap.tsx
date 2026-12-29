@@ -1,17 +1,20 @@
 import { Pressable, Text, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
-import { steps } from "./progress";
+import { missingResult, steps, type Progress } from "./progress";
 
-export function StudyMap({ unlocked, study }: { unlocked: number; study: (i: number) => void }) {
+export function StudyMap({ progress, study }: { progress: Progress; study: (i: number) => void }) {
   const { text, muted, sim } = useTheme();
+  const { unlocked } = progress;
   return <View>
     {steps.map((key, i) => {
-      const completed = i < unlocked;
+      const noScore = key === "quiz" && missingResult(progress);
+      const completed = i < unlocked && !noScore;
       const active = i === unlocked;
       const locked = i > unlocked;
       const label = t(`learn.${key}`);
-      const status = t(completed ? "learn.completed" : active ? "home.active" : "home.unavailable");
+      const status = t(noScore ? (progress.attempt ? "learn.continueQuiz" : "course.noScore") :
+        completed ? "learn.completed" : active ? "home.active" : "home.unavailable");
       return <Pressable key={key} accessibilityRole="button" disabled={locked}
         accessibilityState={{ disabled: locked }} accessibilityHint={locked ? t("learn.locked") : status}
         accessibilityLabel={`${i + 1}. ${label}`} onPress={() => study(i)}

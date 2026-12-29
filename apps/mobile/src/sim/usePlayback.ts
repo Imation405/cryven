@@ -36,15 +36,15 @@ export interface Playback {
   scrub: (ms: number, snap: boolean) => void;
 }
 
-export function usePlayback(plan: Plan, schemeVisible: boolean): Playback {
+export function usePlayback(plan: Plan, schemeVisible: boolean, initialCursor = -1): Playback {
   const eventMs = useMemo(() => plan.events.map((e) => e.ms), [plan]);
   const duration = plan.durationMs;
-  const clock = useSharedValue(0);
-  const cursor = useSharedValue(-1);
-  const playing = useSharedValue(true);
+  const clock = useSharedValue(clockAt(eventMs, initialCursor));
+  const cursor = useSharedValue(initialCursor);
+  const playing = useSharedValue(initialCursor < 0);
   const suspended = useSharedValue(false);
   const speed = useSharedValue(1);
-  const [view, setView] = useState<PlaybackView>({ cursor: -1, playing: true, ended: false, speed: 1 });
+  const [view, setView] = useState<PlaybackView>({ cursor: initialCursor, playing: initialCursor < 0, ended: false, speed: 1 });
   const stats = useSharedValue(NO_SAMPLES);
   const foreground = useSharedValue(AppState.currentState === "active");
   useEffect(() => {

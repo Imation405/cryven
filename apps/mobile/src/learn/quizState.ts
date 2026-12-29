@@ -24,12 +24,12 @@ export function complete(q: Question, values: readonly string[]): boolean {
   }
 }
 
-export function validQuizState(value: unknown): value is QuizState {
+export function validQuizState(value: unknown, bank: Question[] = quiz): value is QuizState {
   if (typeof value !== "object" || !value || !("answers" in value) || !("feedback" in value)) return false;
   const { answers, feedback } = value;
-  return Array.isArray(answers) && answers.length <= quiz.length &&
+  return Array.isArray(answers) && answers.length <= bank.length &&
     typeof feedback === "boolean" && (!feedback || answers.length > 0) &&
-    answers.every((a, i) => Array.isArray(a) && a.every(s => typeof s === "string") && complete(quiz[i]!, a));
+    answers.every((a, i) => Array.isArray(a) && a.every(s => typeof s === "string") && complete(bank[i]!, a));
 }
 
 export function isCorrect(q: Question, values: string[]) {

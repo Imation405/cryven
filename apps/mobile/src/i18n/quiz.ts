@@ -14,5 +14,8 @@ export const quizRu = {
   "quiz.item": "{n}. {value}",
   "quiz.yours": "Ваш ответ: {value}",
   "quiz.correct": "Правильный ответ: {value}",
-  "quiz.mac": "MAC-адрес получателя",
+  "quiz.mac": "MAC-адрес",
+  "quiz.numberAnswer": "Числовой ответ",
+  "quiz.backPath": "К пути",
+  "quiz.allCorrect": "Все ответы верны.",
 } as const;
