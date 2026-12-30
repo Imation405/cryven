@@ -1,0 +1,16 @@
+# Review routing. The mandatory stream status enforces the actual path policy.
+* @Imation405 @jamoliddinrikhsiyev
+/packages/ @jamoliddinrikhsiyev
+/services/api/ @jamoliddinrikhsiyev
+/apps/admin/ @jamoliddinrikhsiyev
+/apps/playground/ @jamoliddinrikhsiyev
+/content/scenarios/ @jamoliddinrikhsiyev
+/content/labs/ @jamoliddinrikhsiyev
+/content/topologies/ @jamoliddinrikhsiyev
+/docs/api/ @jamoliddinrikhsiyev
+/docs/CONTRACTS.md @jamoliddinrikhsiyev
+/docs/TZ-A-core-server.md @jamoliddinrikhsiyev
+/apps/mobile/ @Imation405
+/docs/TZ-B-app.md @Imation405
+# Changes to governance also require exact-head owner consent in the guard.
+/.github/ @Imation405
