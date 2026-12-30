@@ -52,8 +52,10 @@ class PhoneVerifyRequest(Model):
 
 
 class OAuthRequest(Model):
-    id_token: str = Field(description="ID-токен от Apple или Google, полученный на устройстве")
-    nonce: str | None = Field(default=None, description="Nonce, если использовался при входе (Apple)")
+    id_token: str = Field(max_length=8192, description="ID-токен от Apple или Google, полученный на устройстве")
+    nonce: str | None = Field(default=None, min_length=1, max_length=256,
+                              description="Исходная строка nonce, если он использовался при входе; провайдеру передаётся её "
+                              "SHA-256 в hex (в токене — этот хеш)")
     display_name: DisplayName | None = Field(default=None, description="Имя: Apple сообщает его только при первом входе")
     device: DeviceInfo
 

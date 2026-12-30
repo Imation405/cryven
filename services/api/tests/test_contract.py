@@ -21,7 +21,6 @@ from .conftest import REPO
 SPEC = app.openapi()
 OPERATIONS = [(m.upper(), p, op) for p, ops in SPEC["paths"].items() for m, op in ops.items()]
 AUTH = {"Authorization": "Bearer test"}
-DEVICE = {"platform": "android", "app_version": "0.1.0"}
 
 
 def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -29,9 +28,8 @@ def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # Корректный запрос для каждого метода: тело проходит проверку, поэтому ответ — 501, а не 422.
-SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
-    ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
-}
+# Сейчас таких методов нет (последние — вход по телефону A1.12 и через Apple/Google A1.13); новый planned — сюда.
+SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {}
 
 
 def test_openapi_json_is_up_to_date() -> None:
