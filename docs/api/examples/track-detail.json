@@ -59,6 +59,24 @@
     ]
   },
   "lessons": {
+    "ethernet-frame": {
+      "id": "ethernet-frame",
+      "title_key": "les.ethernet-frame.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:1.1"
+      ]
+    },
+    "switch-learning": {
+      "id": "switch-learning",
+      "title_key": "les.switch-learning.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:1.2"
+      ]
+    },
     "arp-basics": {
       "id": "arp-basics",
       "title_key": "les.arp-basics.title",
@@ -67,6 +85,24 @@
       "objectives": [
         "basics:2.1",
         "basics:2.2"
+      ]
+    },
+    "router-forwarding": {
+      "id": "router-forwarding",
+      "title_key": "les.router-forwarding.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:2.2"
+      ]
+    },
+    "icmp-ping": {
+      "id": "icmp-ping",
+      "title_key": "les.icmp-ping.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:2.3"
       ]
     }
   },
