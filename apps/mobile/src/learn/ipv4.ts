@@ -1,4 +1,4 @@
-import { check, formatMessage, generate, type Difficulty, type Skill, type Task } from "../../build/trainers";
+import { check, formatMessage, generate, type CheckResult, type Difficulty, type Skill, type Task } from "../../build/trainers";
 
 export const skills = ["ipv4_network", "ipv4_broadcast", "ipv4_host_range", "ipv4_host_count", "mask_prefix"] as const satisfies readonly Skill[];
 export type PracticeSkill = typeof skills[number];
@@ -24,6 +24,18 @@ export function fields(task: Task) {
   }
 }
 
+function explanation(result: CheckResult) {
+  return {
+    expected: result.expectedText,
+    steps: result.explanation.map(step => formatMessage(step)),
+  };
+}
+
+// Пакет A возвращает эталон и шаги даже без ввода. Просмотр не создаёт попытку.
+export function reveal(task: Task) {
+  return explanation(check(task, undefined));
+}
+
 // Преобразуем только представление. Формат, правильность и шаги определяет пакет A.
 export function evaluate(task: Task, draft: readonly string[] | "preview") {
   const auto = draft === "preview";
@@ -33,8 +45,7 @@ export function evaluate(task: Task, draft: readonly string[] | "preview") {
   return {
     correct: result.correct,
     submitted: auto ? result.expectedText : draft.map(s => s.trim()).join(" – "),
-    expected: result.expectedText,
-    steps: result.explanation.map(step => formatMessage(step)),
+    ...explanation(result),
   };
 }
 

@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { missingResult, steps, type Progress } from "./progress";
 
-export function StudyMap({ progress, study }: { progress: Progress; study: (i: number) => void }) {
+export function StudyMap({ progress, study, preview }: { progress: Progress; study: (i: number) => void; preview: boolean }) {
   const { text, muted, sim } = useTheme();
   const { unlocked } = progress;
   return <View>
@@ -11,10 +11,10 @@ export function StudyMap({ progress, study }: { progress: Progress; study: (i: n
       const noScore = key === "quiz" && missingResult(progress);
       const completed = i < unlocked && !noScore;
       const active = i === unlocked;
-      const locked = i > unlocked;
+      const locked = i > unlocked && !preview;
       const label = t(`learn.${key}`);
       const status = t(noScore ? (progress.attempt ? "learn.continueQuiz" : "course.noScore") :
-        completed ? "learn.completed" : active ? "home.active" : "home.unavailable");
+        completed ? "learn.completed" : active ? "home.active" : preview ? "home.previewLesson" : "home.unavailable");
       return <Pressable key={key} accessibilityRole="button" disabled={locked}
         accessibilityState={{ disabled: locked }} accessibilityHint={locked ? t("learn.locked") : status}
         accessibilityLabel={`${i + 1}. ${label}`} onPress={() => study(i)}

@@ -9,5 +9,10 @@ export const previewRu = {
   "preview.question": "Вопрос {n}",
   "preview.explain": "Предыдущие ответы заполнятся верно. Можно сразу открыть итоги или карточки.",
   "preview.correct": "Ответить верно",
+  "preview.skip": "Пропустить",
+  "preview.solution": "Показать решение",
+  "preview.answer": "Решение",
+  "preview.retry": "Попробовать ещё раз",
+  "preview.skipped": "Пропущено: {n}",
   "preview.finish": "Заполнить до конца",
 } as const;

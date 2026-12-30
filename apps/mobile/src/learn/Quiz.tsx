@@ -7,7 +7,7 @@ import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Panel } from "./Controls";
 import { complete, isCorrect, quiz as arpQuiz, solution, type QuizState } from "./quizState";
-import { previewAttempt } from "./preview";
+import { previewAttempt, quizSummary, skipQuestion } from "./preview";
 
 const questions: Record<string, string> = { ...arp, ...catalog.strings };
 const text = (key: string) => questions[key]!;
@@ -24,11 +24,11 @@ function describe(q: Question, values: string[]) {
   }).join("\n");
 }
 
-function Explanation({ q, values }: { q: Question; values: string[] }) {
+function Explanation({ q, values }: { q: Question; values?: string[] }) {
   const references = q.source.split("; ").filter(part => /^(RFC |IEEE )/.test(part));
   return <Panel>
-    <Copy>{t("quiz.yours", { value: describe(q, values) })}</Copy>
-    {!isCorrect(q, values) && <Copy>{t("quiz.correct", { value: describe(q, solution(q)) })}</Copy>}
+    {values && <Copy>{t("quiz.yours", { value: describe(q, values) })}</Copy>}
+    {(!values || !isCorrect(q, values)) && <Copy>{t("quiz.correct", { value: describe(q, solution(q)) })}</Copy>}
     <Copy>{text(q.explanation_key)}</Copy>
     {!!references.length && <Copy muted>{references.join("; ")}</Copy>}
   </Panel>;
@@ -73,43 +73,54 @@ export function Quiz({ initial, onSave, onFinish, bank: quiz = arpQuiz, returnTo
 }) {
   const [{ answers, feedback }, setState] = useState<QuizState>(initial ?? { answers: [], feedback: false });
   const [draft, change] = useState<string[]>([]);
+  const [revealed, reveal] = useState(false);
   const { height, fontScale } = useWindowDimensions();
-  const compact = height / fontScale < 440;
   const index = answers.length - Number(feedback);
   const q = quiz[index];
-  const mistakes = answers.flatMap((values, i) => isCorrect(quiz[i]!, values) ? [] : [i]);
-  const score = answers.length - mistakes.length;
+  const compact = height / fontScale < (preview ? 520 : 440) || (preview && q?.type === "input" && !feedback && !revealed);
+  const { mistakes, score, skipped } = quizSummary(quiz, answers);
   const display = (next: QuizState) => {
     Keyboard.dismiss();
+    reveal(false);
     setState(next);
     change([]);
     if (!preview) onSave(next);
   };
+  const skip = () => display(skipQuestion(answers));
   const forward = () => {
     if (!q) return onFinish(score);
+    if (revealed) return skip();
     display({ answers: feedback ? answers : [...answers, draft], feedback: !feedback });
   };
   const button = <View style={{ paddingVertical: 10 }}>
-    {preview && q && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 8 }}>
-      {!feedback && <Action link label={t("preview.correct")}
-        press={() => display({ answers: [...answers, solution(q)], feedback: true })} />}
-      {answers.length < quiz.length && <Action link label={t("preview.finish")}
-        press={() => display(previewAttempt(quiz, answers))} />}
-    </View>}
-    <Action primary disabled={!!q && !feedback && !complete(q, draft)} press={forward}
-      label={t(!q ? (returnToPath ? "quiz.backPath" : "quiz.cards") : !feedback ? "quiz.check" : answers.length === quiz.length ? "quiz.results" : "learn.next")} />
+    {preview && q && (revealed ? <Action link label={t("preview.retry")} press={() => reveal(false)} /> :
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {!feedback && <View style={{ flex: 1 }}>
+          <Action link label={t("preview.correct")}
+            press={() => display({ answers: [...answers, solution(q)], feedback: true })} />
+          <Action link label={t("preview.skip")} press={skip} />
+        </View>}
+        {answers.length < quiz.length && <View style={{ flex: 1.2 }}>
+          {!feedback && <Action link label={t("preview.solution")} press={() => { Keyboard.dismiss(); reveal(true); }} />}
+          <Action link label={t("preview.finish")} press={() => display(previewAttempt(quiz, answers))} />
+        </View>}
+      </View>)}
+    <Action primary disabled={!!q && !feedback && !revealed && !complete(q, draft)} press={forward}
+      label={t(!q ? (returnToPath ? "quiz.backPath" : "quiz.cards") :
+        !feedback && !revealed ? "quiz.check" : index + 1 === quiz.length ? "quiz.results" : "learn.next")} />
   </View>;
   return <>
-    <ScrollView key={index + ":" + feedback} style={{ flex: 1 }} automaticallyAdjustKeyboardInsets
+    <ScrollView key={index + ":" + (feedback || revealed)} style={{ flex: 1 }} automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 18, gap: 14 }}>
       {q ? <>
         <Copy muted>{t("quiz.number", { n: index + 1, total: quiz.length })}</Copy>
-        <Copy title>{t(!feedback ? "learn.quiz" : mistakes.includes(index) ? "quiz.incorrect" : "learn.right")}</Copy>
+        <Copy title>{t(revealed ? "preview.answer" : !feedback ? "learn.quiz" : mistakes.includes(index) ? "quiz.incorrect" : "learn.right")}</Copy>
         <Copy>{text(q.text_key)}</Copy>
-        {feedback ? <Explanation q={q} values={answers[index]!} /> : <Choices q={q} draft={draft} change={change} />}
+        {feedback || revealed ? <Explanation q={q} values={answers[index]} /> : <Choices q={q} draft={draft} change={change} />}
       </> : <>
         <Copy title>{t("quiz.score", { n: score, total: quiz.length })}</Copy>
-        <Copy>{t(mistakes.length ? "quiz.review" : returnToPath ? "quiz.allCorrect" : "quiz.perfect")}</Copy>
+        {skipped > 0 && <Copy>{t("preview.skipped", { n: skipped })}</Copy>}
+        {(mistakes.length > 0 || !skipped) && <Copy>{t(mistakes.length ? "quiz.review" : returnToPath ? "quiz.allCorrect" : "quiz.perfect")}</Copy>}
         {mistakes.map(i => <View key={i} style={{ gap: 12 }}>
           <Copy>{text(quiz[i]!.text_key)}</Copy>
           <Explanation q={quiz[i]!} values={answers[i]!} />

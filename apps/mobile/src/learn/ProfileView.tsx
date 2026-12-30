@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Meter, Panel } from "./Controls";
@@ -6,7 +6,8 @@ import { completedLessons, daily, missingResult, steps, xp, type Progress } from
 import { topics, totalLessons } from "./course";
 import { quiz } from "./quizState";
 
-export function ProfileView({ p, day, configure, about, test }: {
+export function ProfileView({ p, day, configure, about, test, developer }: {
+  developer?: { enabled: boolean; error: boolean; toggle: (enabled: boolean) => void };
   p: Progress; day: string; configure: () => void; about: () => void; test: () => void;
 }) {
   const theme = useTheme();
@@ -18,6 +19,15 @@ export function ProfileView({ p, day, configure, about, test }: {
   const { minutes, familiar, goal, exam } = p.profile;
   return <>
     <Copy title>{t("home.profile")}</Copy>
+    {developer && <Panel>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
+        <View style={{ flex: 1 }}><Copy>{t("home.developer")}</Copy></View>
+        <Switch accessibilityLabel={t("home.developer")} value={developer.enabled}
+          trackColor={{ true: theme.sim.accent, false: theme.sim.track }} onValueChange={developer.toggle} />
+      </View>
+      <Copy muted>{t("home.developerHint")}</Copy>
+      {developer.error && <View accessibilityRole="alert"><Copy>{t("home.developerError")}</Copy></View>}
+    </Panel>}
     <Panel>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
         <Copy>{t("home.guest")}</Copy>

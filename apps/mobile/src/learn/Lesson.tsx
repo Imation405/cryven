@@ -9,8 +9,9 @@ import { t } from "../i18n";
 import { Action, Copy, Meter, Panel } from "./Controls";
 import { daily, resumeReview, steps, type Progress, type Review } from "./progress";
 
-export function Lesson({ progress, index, day, open, next, back, backLabel, checkpoint, error, saveQuiz, preview = false }: {
+export function Lesson({ progress, index, day, open, next, back, backLabel, checkpoint, error, saveQuiz, preview = false, jumpToQuiz }: {
   preview?: boolean;
+  jumpToQuiz?: () => void;
   backLabel: string;
   error: boolean; back: () => void; checkpoint: (r: Review) => void;
   progress: Progress; index: number; day: string; open: () => void; next: (score?: number) => void;
@@ -36,6 +37,7 @@ export function Lesson({ progress, index, day, open, next, back, backLabel, chec
   return <View style={{ flex: 1, width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 20 }}>
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
       <Action link label={backLabel} press={back} />
+      {preview && jumpToQuiz && step !== "quiz" && <Action link label={t("course.quiz")} press={jumpToQuiz} />}
       <Copy muted>{t("learn.step", { n: index + 1, total: steps.length })}</Copy>
     </View>
     <Meter fraction={(index + 1) / steps.length} />

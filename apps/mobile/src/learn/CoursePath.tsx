@@ -10,7 +10,8 @@ import { completedLessons, daily, missingResult, steps, xp, type Progress } from
 import { StudyMap } from "./StudyMap";
 import { quiz } from "./quizState";
 
-export function CoursePath({ p, day, study, open, practice }: {
+export function CoursePath({ p, day, study, open, practice, preview = false }: {
+  preview?: boolean;
   p: Progress; day: string; study: (i: number) => void; open: (topic: Topic) => void; practice: () => void;
 }) {
   const { sim, text, muted } = useTheme();
@@ -56,7 +57,7 @@ export function CoursePath({ p, day, study, open, practice }: {
     {!finished && <>
       <Copy muted>{tracks["track.basics.title"]} · {tracks["track.basics.mod.ip-and-arp"]}</Copy>
       <Copy title>{lessons["les.arp-basics.title"]}</Copy>
-      <StudyMap progress={p} study={study} />
+      <StudyMap progress={p} study={study} preview={preview} />
       <Copy title>{t("course.section")}</Copy>
       <Copy muted>{t(`course.${p.profile.goal}`)}</Copy>
     </>}
@@ -66,13 +67,14 @@ export function CoursePath({ p, day, study, open, practice }: {
       <Action link label={t(expanded ? "course.arpHide" : "course.arpDetails")} press={() => expand(!expanded)} />
     </Panel>}
     {finished && expanded && <>
-      <StudyMap progress={p} study={study} />
+      <StudyMap progress={p} study={study} preview={preview} />
       <Action label={t("learn.repeat")} press={() => study(0)} />
     </>}
     {order.map(topic => {
       const state = p.course?.[topic.id];
-      const locked = !state?.finishedOn && topic !== next;
-      const status = locked ? t("home.unavailable") : state?.finishedOn ?
+      const pending = !state?.finishedOn && topic !== next;
+      const locked = pending && !preview;
+      const status = pending ? t(preview ? "home.previewLesson" : "home.unavailable") : state?.finishedOn ?
         t("course.record", { n: state.best!, total: topic.questions.length }) : t(state ? "course.continue" : "course.available");
       return <Pressable key={topic.id} disabled={locked} accessibilityRole="button"
         accessibilityLabel={topic.title} accessibilityHint={status} accessibilityState={{ disabled: locked }}

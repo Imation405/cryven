@@ -4,7 +4,7 @@ import Constants from "expo-constants";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { SimulationScreen } from "../sim/SimulationView";
-import { Action, Copy, Meter, Panel } from "./Controls";
+import { Action, Copy, Meter, Panel, PreviewStatus } from "./Controls";
 import { Lesson } from "./Lesson";
 import { About } from "./About";
 import { Glossary } from "./Glossary";
@@ -18,7 +18,7 @@ import { previewAvailable } from "./preview";
 import type { Topic } from "./course";
 import { Tabs, type Tab } from "./Tabs";
 import { advance, budgets, daily, finishQuiz, goals, initial, restore, saveAttempt, steps, today, validDate, type Progress } from "./progress";
-import { read, write } from "./storage";
+import { read, readDeveloper, write, writeDeveloper } from "./storage";
 
 function load() {
   try {
@@ -37,6 +37,17 @@ type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" 
 export function Learning() {
   const theme = useTheme();
   const [{ progress: p, error }, update] = useState(load);
+  const [developer, setDeveloper] = useState(() => {
+    try { return { enabled: allowPreview && !!p && readDeveloper(), error: false }; }
+    catch { return { enabled: false, error: true }; }
+  });
+  const debug = allowPreview && developer.enabled;
+  const toggle = (enabled: boolean) => {
+    try {
+      writeDeveloper(enabled);
+      setDeveloper({ enabled, error: false });
+    } catch { setDeveloper({ enabled, error: true }); }
+  };
   const [screen, go] = useState<Screen>(p ? "home" : "welcome");
   const [tab, selectTab] = useState<Tab>("path");
   const [query, changeQuery] = useState("");
@@ -62,8 +73,16 @@ export function Learning() {
   const invalid = !!exam && (!validDate(exam) || exam < day);
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
   if (screen === "preview" && allowPreview) return <LessonPreview back={home} />;
+  // Отладочный проход получает начальный шаг без доступа к записи прогресса.
+  if (debug && p) {
+    const backLabel = t(`home.${tab}`);
+    if (screen === "topic" && topic) return <LessonPreview back={home}
+      entry={{ topic, state: p.course?.[topic.id] ?? { step: 0 }, backLabel }} />;
+    if (screen === "lesson") return <LessonPreview back={home}
+      entry={{ state: { step: index, attempt: p.attempt }, profile: p.profile, review: p.review, backLabel }} />;
+  }
   if (screen === "ipv4" || (screen === "previewIPv4" && allowPreview)) {
-    return <IPv4Trainer preview={screen === "previewIPv4"} back={home} />;
+    return <IPv4Trainer preview={debug || screen === "previewIPv4"} back={home} />;
   }
   if (screen === "edit" && p) return <EditProfile profile={p.profile} day={day} cancel={home}
     save={profile => { save({ ...p, profile }); home(); }} />;
@@ -96,6 +115,7 @@ export function Learning() {
       } else study(index + 1);
     }} />;
   return <>
+  {debug && screen === "home" && <PreviewStatus />}
   <ScrollView key={screen + tab} style={{ flex: 1 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
     contentContainerStyle={{ flexGrow: 1, padding: 22, paddingBottom: 36, maxWidth: 620, width: "100%", alignSelf: "center", gap: 16 }}>
     {error && <Copy>{t("learn.fail")}</Copy>}
@@ -147,9 +167,9 @@ export function Learning() {
         <Copy title>{t("learn.path")}</Copy>
         <Action link label={t("learn.settings")} press={configure} />
       </View>
-      <CoursePath p={p} day={day} study={study} practice={() => selectTab("practice")}
+      <CoursePath p={p} day={day} study={study} preview={debug} practice={() => selectTab("practice")}
         open={next => {
-          if (!p.course?.[next.id]) save({ ...p, course: { ...p.course, [next.id]: { step: 0 } } });
+          if (!debug && !p.course?.[next.id]) save({ ...p, course: { ...p.course, [next.id]: { step: 0 } } });
           setTopic(next);
           go("topic");
         }} />
@@ -169,14 +189,15 @@ export function Learning() {
       </Panel>
       <Copy muted>{t("home.noCredit")}</Copy>
       {allowPreview && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
-        <Action link label={t("ipv4.debug")} press={() => go("previewIPv4")} />
+        {!debug && <Action link label={t("ipv4.debug")} press={() => go("previewIPv4")} />}
         <Action link label={t("preview.title")} press={() => go("preview")} />
       </View>}
     </>}
     {screen === "home" && tab === "reference" &&
       <Glossary query={query} change={changeQuery} openLesson={() => study(0)} />}
     {screen === "home" && tab === "profile" && p &&
-      <ProfileView p={p} day={day} test={() => study(steps.indexOf("quiz"))} configure={configure} about={() => go("about")} />}
+      <ProfileView p={p} day={day} test={() => study(steps.indexOf("quiz"))} configure={configure} about={() => go("about")}
+        developer={allowPreview ? { ...developer, toggle } : undefined} />}
     {(screen === "welcome" || (screen === "home" && tab === "path")) && <Action link label={t("about.title")} press={() => go("about")} />}
   </ScrollView>
   {screen === "home" && <Tabs active={tab} select={selectTab} />}

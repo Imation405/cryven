@@ -2,13 +2,12 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import lessons from "../../../../content/i18n/ru/lessons.json";
 import { t } from "../i18n";
-import { useTheme } from "../theme";
 import { SimulationScreen } from "../sim/SimulationView";
-import { Action, Copy } from "./Controls";
+import { Action, Copy, PreviewStatus } from "./Controls";
 import { Lesson } from "./Lesson";
 import { TopicView } from "./TopicView";
 import { topics, type Checkpoint, type Topic } from "./course";
-import { initial, steps, today } from "./progress";
+import { initial, steps, today, type Profile, type Review } from "./progress";
 import { quiz } from "./quizState";
 import { previewAttempt } from "./preview";
 
@@ -17,13 +16,15 @@ const styles = StyleSheet.create({
   cell: { flexBasis: "45%", flexGrow: 1 },
 });
 
-// Этот экран не получает ни прогресс ученика, ни функцию записи в хранилище.
-export function LessonPreview({ back }: { back: () => void }) {
-  const { sim } = useTheme();
-  const [selected, choose] = useState<Topic | "arp">();
-  const [state, setState] = useState<Checkpoint>();
+// При входе с карты продолжаем с текущего шага. Все переходы остаются внутри экрана.
+type Entry = { topic?: Topic; state: Checkpoint; backLabel: string; profile?: Profile; review?: Review };
+
+export function LessonPreview({ back, entry }: { back: () => void; entry?: Entry }) {
+  const [selected, choose] = useState<Topic | "arp" | undefined>(entry?.topic);
+  const [state, setState] = useState<Checkpoint | undefined>(entry?.state);
   const [watch, showSim] = useState(false);
-  const menu = () => setState(undefined);
+  const menu = entry ? back : () => setState(undefined);
+  const backLabel = entry?.backLabel ?? t("preview.back");
   const arpTitle = lessons["les.arp-basics.title"];
   const topic = selected === "arp" ? undefined : selected;
   const bank = topic?.questions ?? quiz;
@@ -32,10 +33,8 @@ export function LessonPreview({ back }: { back: () => void }) {
   const day = today();
 
   if (state) return <>
-    <View style={{ alignItems: "center", padding: 5, backgroundColor: sim.highlight }}>
-      <Copy>{t("preview.status")}</Copy>
-    </View>
-    {topic ? <TopicView preview topic={topic} state={state} save={setState} back={menu} error={false} /> :
+    <PreviewStatus />
+    {topic ? <TopicView preview topic={topic} state={state} save={setState} backLabel={backLabel} back={menu} error={false} /> :
       watch ? <>
         <View style={{ paddingHorizontal: 14 }}>
           <Action link label={t("learn.return")} press={() => showSim(false)} />
@@ -43,8 +42,10 @@ export function LessonPreview({ back }: { back: () => void }) {
         <SimulationScreen />
       </> :
       <Lesson preview key={state.step} day={day} index={state.step} error={false}
-        progress={{ day, profile: initial, unlocked: state.step, start: 0, visited: false, attempt: state.attempt }}
-        backLabel={t("preview.back")} back={menu} open={() => showSim(true)}
+        progress={{ day, profile: entry?.profile ?? initial, unlocked: state.step, start: 0, visited: false,
+          attempt: state.attempt ?? entry?.state.attempt, review: entry?.review }}
+        backLabel={backLabel} back={menu} open={() => showSim(true)}
+        jumpToQuiz={() => setState({ step: test })}
         checkpoint={() => {}} saveQuiz={() => {}}
         next={() => state.step + 1 === steps.length ? menu() : setState({ step: state.step + 1 })} />}
   </>;

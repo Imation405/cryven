@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, fields, levels, problem, promptText, skills } from "./ipv4";
+import { evaluate, fields, levels, problem, promptText, reveal, skills } from "./ipv4";
 
 describe("Тренажёр IPv4", () => {
   it.each(skills)("принимает ручной и автоматический ответ на всех пяти уровнях: %s", skill => {
@@ -17,6 +17,7 @@ describe("Тренажёр IPv4", () => {
         expect(auto.submitted).toBe(draft.join(" – "));
         expect(evaluate(task, draft)).toEqual(auto);
         expect(auto.steps.length).toBeGreaterThan(0);
+        expect(reveal(task)).toEqual({ expected: auto.expected, steps: auto.steps });
         for (const line of [promptText(task), ...auto.steps]) {
           expect(line).toMatch(/[а-яё]/i);
           expect(line).not.toMatch(/trainer\.|[{}]/);
@@ -41,6 +42,19 @@ describe("Тренажёр IPv4", () => {
       correct: false, submitted: last + " – " + first, expected: first + " – " + last,
     });
     expect(evaluate(task, "preview")?.correct).toBe(true);
+  });
+
+  it("показывает обе границы без оценки и позволяет самостоятельно ответить после разбора", () => {
+    const task = problem("ipv4_host_range", 5, 23);
+    if (task.answer.kind !== "range") throw Error(task.id);
+    const { first, last } = task.answer.value;
+    expect(evaluate(task, [first, ""])).toBeNull();
+    const solution = reveal(task);
+    expect(solution.expected).toBe(first + " – " + last);
+    expect(solution).not.toHaveProperty("correct");
+    expect(solution).not.toHaveProperty("submitted");
+    expect(evaluate(task, [last, first])?.correct).toBe(false);
+    expect(evaluate(task, [first, last])?.correct).toBe(true);
   });
 
   it("пропускает повторное условие даже при том же начальном зерне", () => {

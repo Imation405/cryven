@@ -9,8 +9,9 @@ import { recordAttempt, type Checkpoint, type Topic } from "./course";
 import { today } from "./progress";
 
 type Target = { view: "packet" | "ladder"; seq: number };
-export function TopicView({ topic, state, save, back, error, preview = false }: {
+export function TopicView({ topic, state, save, back, backLabel = t("home.path"), error, preview = false }: {
   preview?: boolean;
+  backLabel?: string;
   topic: Topic; state: Checkpoint; save: (state: Checkpoint) => void; back: () => void; error: boolean;
 }) {
   const [sim, show] = useState<Target | "scheme" | null>(null);
@@ -43,7 +44,9 @@ export function TopicView({ topic, state, save, back, error, preview = false }: 
   </View>;
   return <View style={{ flex: 1, width: "100%", maxWidth: 620, alignSelf: "center", paddingHorizontal: 20 }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-      <Action link label={t(preview ? "preview.back" : "home.path")} press={back} />
+      <Action link label={backLabel} press={back} />
+      {preview && step !== count && step !== count - 1 &&
+        <Action link label={t("course.quiz")} press={() => save({ step: count })} />}
       <Copy muted>{t("learn.step", { n: step + 1, total: count + 2 })}</Copy>
     </View>
     <Meter fraction={(step + 1) / (count + 2)} />

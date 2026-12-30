@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
-import { Action, Copy, Panel } from "./Controls";
-import { evaluate, fields, levels, problem, promptText, skills, type PracticeSkill } from "./ipv4";
+import { Action, Copy, Panel, PreviewStatus } from "./Controls";
+import { evaluate, fields, levels, problem, promptText, reveal, skills, type PracticeSkill } from "./ipv4";
 
 type Exercise = { task: ReturnType<typeof problem>; number: number };
 
@@ -16,9 +16,7 @@ export function IPv4Trainer({ preview, back }: { preview: boolean; back: () => v
     task: problem(skill, level, Date.now(), current?.task), number: (current?.number ?? 0) + 1,
   });
   return <View style={{ flex: 1, width: "100%", maxWidth: 620, alignSelf: "center" }}>
-    {preview && <View style={{ backgroundColor: sim.highlight, padding: 5, alignItems: "center" }}>
-      <Copy>{t("preview.status")}</Copy>
-    </View>}
+    {preview && <PreviewStatus />}
     <View style={{ paddingHorizontal: 18 }}>
       <Action link label={t(current ? "ipv4.settings" : "home.backPractice")}
         press={() => current ? setCurrent(undefined) : back()} />
@@ -56,7 +54,8 @@ function ExerciseView({ current, skill, preview, next }: {
   const theme = useTheme();
   const inputs = fields(task);
   const [draft, setDraft] = useState<string[]>(() => inputs.map(() => ""));
-  const [result, show] = useState<ReturnType<typeof evaluate>>();
+  const [result, show] = useState<ReturnType<typeof evaluate> | ReturnType<typeof reveal>>();
+  const attempt = result && "correct" in result ? result : undefined;
   function submit(answer: string[] | "preview") {
     Keyboard.dismiss();
     show(evaluate(task, answer));
@@ -68,12 +67,14 @@ function ExerciseView({ current, skill, preview, next }: {
     <Copy>{promptText(task)}</Copy>
     {result ? <>
       <Panel>
-        <Copy title>{t(result.correct ? "learn.right" : "quiz.incorrect")}</Copy>
-        <Copy>{t("quiz.yours", { value: result.submitted })}</Copy>
-        {!result.correct && <Copy>{t("quiz.correct", { value: result.expected })}</Copy>}
+        {attempt && <>
+          <Copy title>{t(attempt.correct ? "learn.right" : "quiz.incorrect")}</Copy>
+          <Copy>{t("quiz.yours", { value: attempt.submitted })}</Copy>
+        </>}
+        {!attempt?.correct && <Copy>{t("quiz.correct", { value: result.expected })}</Copy>}
       </Panel>
       <Action primary label={t("ipv4.next")} press={next} />
-      {!result.correct && <Action label={t("ipv4.retry")} press={() => show(undefined)} />}
+      {!attempt?.correct && <Action label={t("ipv4.retry")} press={() => show(undefined)} />}
       <Copy>{t("ipv4.steps")}</Copy>
       {result.steps.map((line, i) => <View key={i} style={{ flexDirection: "row", gap: 10 }}>
         <Text style={{ color: theme.sim.accent, fontWeight: "600", fontSize: 17, lineHeight: 24 }}>{i + 1}</Text>
@@ -100,7 +101,13 @@ function ExerciseView({ current, skill, preview, next }: {
       </View>)}
       {result === null && <View accessibilityRole="alert"><Copy>{t("ipv4.invalid")}</Copy></View>}
       <Action primary label={t("quiz.check")} disabled={draft.some(v => !v.trim())} press={() => submit(draft)} />
-      {preview && <Action label={t("preview.correct")} press={() => submit("preview")} />}
+      {preview && <View style={{ gap: 6 }}>
+        <Action label={t("preview.correct")} press={() => submit("preview")} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+          <Action link label={t("preview.solution")} press={() => { Keyboard.dismiss(); show(reveal(task)); }} />
+          <Action link label={t("preview.skip")} press={() => { Keyboard.dismiss(); next(); }} />
+        </View>
+      </View>}
     </>}
   </ScrollView>;
 }

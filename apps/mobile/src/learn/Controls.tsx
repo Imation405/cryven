@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { t } from "../i18n";
 import { useTheme } from "../theme";
 
 export function Copy({ children, title, muted }: { children: ReactNode; title?: boolean; muted?: boolean }) {
@@ -23,6 +24,13 @@ export function Action({ label, press, primary, selected, disabled, link }: {
     <Text style={{ color: disabled ? muted : primary ? sim.onAccent : link ? sim.accent : text,
       fontSize: 16, fontWeight: "600", textAlign: primary ? "center" : "left" }}>{selected ? "✓  " : ""}{label}</Text>
   </Pressable>;
+}
+
+export function PreviewStatus() {
+  const { sim } = useTheme();
+  return <View style={{ backgroundColor: sim.highlight, padding: 5, alignItems: "center" }}>
+    <Copy>{t("preview.status")}</Copy>
+  </View>;
 }
 
 export function Panel({ children }: { children: ReactNode }) {
