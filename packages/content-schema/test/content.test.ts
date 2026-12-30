@@ -24,8 +24,8 @@ describe("content/", () => {
 
   it("всё загружено", () => {
     const s = report.set;
-    expect([s.tracks.size, s.lessons.size, s.scenarios.size]).toEqual([1, 5, 1]);
+    expect([s.tracks.size, s.lessons.size, s.scenarios.size]).toEqual([1, 5, 12]);
     expect(s.questions.size).toBe(21);
-    expect(s.scenarios.get("ping-via-router")!.simulation).toBeDefined();
+    for (const [id, sc] of s.scenarios) expect(sc.simulation, id).toBeDefined();
   });
 });
