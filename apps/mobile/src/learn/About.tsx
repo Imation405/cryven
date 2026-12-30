@@ -68,7 +68,7 @@ export function About({ back }: { back: () => void }) {
       <Copy>{t("learn.brand")}</Copy>
       {version && <Copy>{t("about.version", { version })}</Copy>}
       {build != null && <Copy>{t("about.build", { number: build })}</Copy>}
-      <Copy>{t("about.release", { release: "B1.4.1" })}</Copy>
+      <Copy>{t("about.release", { release: "B1.5" })}</Copy>
       {date && Number.isFinite(date.getTime()) &&
         <Copy>{t("about.date", { date: date.toLocaleDateString("ru-RU") })}</Copy>}
       {!!Updates.channel && <Copy muted>{t("about.channel", { channel: Updates.channel })}</Copy>}

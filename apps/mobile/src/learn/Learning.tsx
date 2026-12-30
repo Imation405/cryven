@@ -13,6 +13,7 @@ import { EditProfile } from "./EditProfile";
 import { CoursePath } from "./CoursePath";
 import { TopicView } from "./TopicView";
 import { LessonPreview } from "./LessonPreview";
+import { IPv4Trainer } from "./IPv4Trainer";
 import { previewAvailable } from "./preview";
 import type { Topic } from "./course";
 import { Tabs, type Tab } from "./Tabs";
@@ -30,7 +31,8 @@ function load() {
 const allowPreview = __DEV__ || previewAvailable(Platform.OS, Constants.platform?.ios?.buildNumber,
   Platform.OS === "web" && typeof location !== "undefined" ? location.hostname : undefined);
 
-type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" | "about" | "edit" | "topic" | "preview";
+type Screen = "welcome" | "goal" | "level" | "time" | "home" | "lesson" | "sim" | "freeSim" |
+  "about" | "edit" | "topic" | "preview" | "ipv4" | "previewIPv4";
 
 export function Learning() {
   const theme = useTheme();
@@ -60,6 +62,9 @@ export function Learning() {
   const invalid = !!exam && (!validDate(exam) || exam < day);
   const setup = (["goal", "level", "time"] as Screen[]).indexOf(screen);
   if (screen === "preview" && allowPreview) return <LessonPreview back={home} />;
+  if (screen === "ipv4" || (screen === "previewIPv4" && allowPreview)) {
+    return <IPv4Trainer preview={screen === "previewIPv4"} back={home} />;
+  }
   if (screen === "edit" && p) return <EditProfile profile={p.profile} day={day} cancel={home}
     save={profile => { save({ ...p, profile }); home(); }} />;
   if (screen === "topic" && topic && p) return <TopicView topic={topic} state={p.course?.[topic.id] ?? { step: 0 }}
@@ -152,13 +157,21 @@ export function Learning() {
     {screen === "home" && tab === "practice" && <>
       <Copy title>{t("home.practice")}</Copy>
       <Panel>
+        <Copy title>{t("ipv4.summary")}</Copy>
+        <Copy>{t("ipv4.description")}</Copy>
+        <Action primary label={t("ipv4.title")} press={() => go("ipv4")} />
+      </Panel>
+      <Panel>
         <Copy muted>{t("home.free")}</Copy>
         <Copy title>{t("learn.watch")}</Copy>
         <Copy>{t("home.hint")}</Copy>
         <Action primary label={t("home.startSim")} press={() => go("freeSim")} />
       </Panel>
       <Copy muted>{t("home.noCredit")}</Copy>
-      {allowPreview && <Action label={t("preview.title")} press={() => go("preview")} />}
+      {allowPreview && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+        <Action link label={t("ipv4.debug")} press={() => go("previewIPv4")} />
+        <Action link label={t("preview.title")} press={() => go("preview")} />
+      </View>}
     </>}
     {screen === "home" && tab === "reference" &&
       <Glossary query={query} change={changeQuery} openLesson={() => study(0)} />}

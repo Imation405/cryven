@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require("expo/metro-config");
+require("./scripts/prepare-trainers.mjs");
 
 const config = getDefaultConfig(__dirname);
 
