@@ -86,6 +86,24 @@
         "basics:2.1",
         "basics:2.2"
       ]
+    },
+    "router-forwarding": {
+      "id": "router-forwarding",
+      "title_key": "les.router-forwarding.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:2.2"
+      ]
+    },
+    "icmp-ping": {
+      "id": "icmp-ping",
+      "title_key": "les.icmp-ping.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:2.3"
+      ]
     }
   },
   "version": 1
