@@ -10,7 +10,10 @@ API_VERSION = "1.0.0-draft.1"
 class Settings:
     # postgresql+psycopg://USER@/cryven_dev?host=/var/run/postgresql — пример в .env.example
     database_url: str | None
+    # Провайдер SMS для входа по телефону (app/sms.py): не задан — вход по телефону отвечает 503; stub — заглушка
+    sms_provider: str | None
 
 
 def get_settings() -> Settings:
-    return Settings(database_url=os.environ.get("CRYVEN_DATABASE_URL") or None)
+    return Settings(database_url=os.environ.get("CRYVEN_DATABASE_URL") or None,
+                    sms_provider=os.environ.get("CRYVEN_SMS_PROVIDER") or None)

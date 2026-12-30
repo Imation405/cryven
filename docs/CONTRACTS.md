@@ -145,7 +145,14 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
   - Регистрация или вход с токеном гостя: новый способ входа привязывается к гостю (тот же `id`), а если аккаунт
     уже есть — вход в него и перенос прогресса гостя (`merged_guest: true`). Сессия гостя закрывается.
   - 401: `unauthorized` (нет токена или недействителен), `token_expired` (обновить через `/v1/auth/refresh` и
-    повторить запрос), `invalid_credentials`, `invalid_refresh` и `refresh_reused` (войти заново).
+    повторить запрос), `invalid_credentials`, `invalid_refresh` и `refresh_reused` (войти заново), `invalid_code` и
+    `code_expired` (вход по SMS).
+  - Вход по телефону: `POST /v1/auth/phone/otp` (202) отправляет SMS с 6-значным кодом, `POST /v1/auth/phone/verify`
+    проверяет код и входит; аккаунта с номером нет — он создаётся. Код живёт 5 минут, одноразовый, новый отменяет
+    прежний. Лимиты на номер: следующий код — через `retry_after_s` из ответа (60 с), не больше 5 SMS в час
+    (429 `otp_too_soon`, `otp_send_limit`); 5 неверных вводов гасят код (401 `invalid_code` с
+    `details.attempts_left`, на пятом — 429 `too_many_attempts`). У всех 429 входа — `details.retry_after_s` и заголовок
+    `Retry-After`: через сколько можно запросить код. 503 `sms_unavailable` — SMS не отправить, лимит не тратится.
   - Обновление — один запрос за раз. Повтор старого refresh в течение 2 минут (ответ потерялся) снова даёт новую
     пару; позже — сессия отзывается как украденная.
   - Все методы, кроме `/v1/health` и `/v1/auth/*`, требуют токен.
@@ -340,6 +347,7 @@ ff00::/8, `::1`, `::`; варианты в `options` всегда в этом п
 
 | Версия | Дата | Что |
 |---|---|---|
+| REST 1.0.0-draft.1 | 2026-12-30 | A1.12: вход по телефону реализован (`/v1/auth/phone/otp`, `/v1/auth/phone/verify`): код 6 цифр, 5 минут; лимиты и коды ошибок — раздел 2; у `otp` вместо 501 — 503 `sms_unavailable` |
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |
 | v0 | 2026-12-17 | A0.3: `decodeFrame` и кодеки; `Layer` — добавлены `data`, `padding`, `error`, `embedded` (только добавления) |
 | v1 (контент) | 2026-12-17 | A1.1: формат контента v1 и `@cryven/content-schema` (типы, `checkAnswer`, `normalizeInput`, `checkContent`); ссылки по строковым id вместо числовых id из 6.5; пример в `content/` |

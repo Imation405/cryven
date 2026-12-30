@@ -1,4 +1,4 @@
-"""Модели БД. Таблицы появляются вместе с задачами: контент — A1.4, вход — A1.5, прогресс — A1.6."""
+"""Модели БД. Таблицы появляются вместе с задачами: контент — A1.4, вход — A1.5, прогресс — A1.6, коды SMS — A1.12."""
 
 import uuid
 from datetime import date, datetime
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
-__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "UserGoals",
+__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "PhoneOtp", "UserGoals",
            "LearningEvent", "LessonProgress", "ScenarioView", "QuizAnswer", "TrainerSession", "XpEvent", "UserStreak", "StreakFreeze",
            "CardProgress", "CardReview"]
 
@@ -100,6 +100,21 @@ class AuthSession(Base):
     app_version: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PhoneOtp(Base):
+    """Код входа по SMS (A1.12): одна строка на номер, код — только хешем. Строка переживает вход: в ней счётчик
+    отправок для лимита. Удаляется при следующем запросе кода (кем угодно), когда с последней отправки прошло окно лимита,
+    и при удалении аккаунта с этим номером."""
+
+    __tablename__ = "phone_otps"
+    phone: Mapped[str] = mapped_column(String(20), primary_key=True)
+    code_hash: Mapped[str | None] = mapped_column(String(64), comment="NULL — действующего кода нет (использован или погашен)")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(SmallInteger, comment="Неверные вводы текущего кода")
+    sends: Mapped[int] = mapped_column(SmallInteger, comment="SMS в текущем окне лимита")
+    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True, comment="Последняя отправка")
 
 
 class UserGoals(Base):

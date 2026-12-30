@@ -10,9 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.db import get_session
 from app.main import app
 from app.openapi_export import TARGET, render
 from app.schemas.sync import CardReviewEvent, SyncRequest, UnknownEvent
+from app.sms import get_sms
 
 from .conftest import REPO
 
@@ -28,8 +30,6 @@ def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 # Корректный запрос для каждого метода: тело проходит проверку, поэтому ответ — 501, а не 422.
 SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
-    ("POST", "/v1/auth/phone/otp"): ("/v1/auth/phone/otp", {"phone": "+998901234567"}),
-    ("POST", "/v1/auth/phone/verify"): ("/v1/auth/phone/verify", {"phone": "+998901234567", "code": "1234", "device": DEVICE}),
     ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
 }
 
@@ -77,16 +77,24 @@ def test_errors_use_one_format() -> None:
                 assert ref.endswith("/ErrorResponse"), (m, p, status)
 
 
-def test_validation_error_format(client: TestClient) -> None:
-    r = client.post("/v1/auth/phone/otp", json={"phone": "8-901-234-56-78"})
+@pytest.fixture
+def no_db(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """Проверка тела не требует базы и SMS: без подмены зависимости ответили бы 503 раньше, чем дошло до тела."""
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: None)
+    monkeypatch.setitem(app.dependency_overrides, get_sms, lambda: None)
+    return client
+
+
+def test_validation_error_format(no_db: TestClient) -> None:
+    r = no_db.post("/v1/auth/phone/otp", json={"phone": "8-901-234-56-78"})
     assert r.status_code == 422
     err = r.json()["error"]
     assert err["code"] == "validation_error"
     assert ["body", "phone"] in [e["loc"] for e in err["details"]["errors"]]
 
 
-def test_unknown_fields_are_rejected(client: TestClient) -> None:
-    r = client.post("/v1/auth/phone/otp", json={"phone": "+998901234567", "phone_number": "+998901234567"})
+def test_unknown_fields_are_rejected(no_db: TestClient) -> None:
+    r = no_db.post("/v1/auth/phone/otp", json={"phone": "+998901234567", "phone_number": "+998901234567"})
     assert r.status_code == 422
 
 
