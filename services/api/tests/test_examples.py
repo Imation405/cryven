@@ -35,7 +35,15 @@ USER = {
     "created_at": "2026-12-18T09:30:00Z",
 }
 LESSON = load("lessons/arp-basics.json")
+TRACK = load("tracks/basics.json")
 TS = "2026-12-18T10:0{}:00+05:00"
+
+
+def lesson_summary(lesson_id: str, module: dict[str, Any]) -> dict[str, Any]:
+    """Как в GET /v1/tracks/{id}: is_free урока — своё или как у модуля."""
+    x = load(f"lessons/{lesson_id}.json")
+    return {"id": lesson_id, "title_key": x["title_key"], "est_minutes": x["est_minutes"],
+            "is_free": x.get("is_free", module["is_free"]), "objectives": x["objectives"]}
 
 
 def eid(n: int) -> str:
@@ -62,9 +70,9 @@ EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
         "decks": [{"id": "basics-arp", "version": 1}], "glossary_version": 1, "i18n": {"ru": 1},
     }),
     "track-detail": (TrackDetail, {
-        "track": load("tracks/basics.json"),
-        "lessons": {"arp-basics": {"id": "arp-basics", "title_key": LESSON["title_key"], "est_minutes": LESSON["est_minutes"],
-                                   "is_free": True, "objectives": LESSON["objectives"]}},
+        "track": TRACK,
+        # Все уроки трека: test_content сверяет пример с ответом API на настоящем контенте.
+        "lessons": {lid: lesson_summary(lid, m) for m in TRACK["modules"] for lid in m["lessons"]},
         "version": 1,
     }),
     "lesson": (LessonResponse, {"lesson": LESSON, "version": 1}),

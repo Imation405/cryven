@@ -59,6 +59,24 @@
     ]
   },
   "lessons": {
+    "ethernet-frame": {
+      "id": "ethernet-frame",
+      "title_key": "les.ethernet-frame.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:1.1"
+      ]
+    },
+    "switch-learning": {
+      "id": "switch-learning",
+      "title_key": "les.switch-learning.title",
+      "est_minutes": 8,
+      "is_free": true,
+      "objectives": [
+        "basics:1.2"
+      ]
+    },
     "arp-basics": {
       "id": "arp-basics",
       "title_key": "les.arp-basics.title",
