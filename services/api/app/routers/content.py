@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from ..accounts import Auth, require_auth
 from ..content_store import Snapshot, snapshot, texts
 from ..db import get_session
 from ..errors import responses
@@ -10,11 +11,9 @@ from ..schemas.common import Locale, Slug
 from ..schemas.content import (
     ContentBundle, ContentRef, I18nResponse, LessonResponse, LessonSummary, Manifest, ScenarioResponse, TrackDetail, TrackSummary,
 )
-from .common import Credentials, bearer
 
 router = APIRouter(prefix="/v1", tags=["контент"])
 # Снимок контента берётся в теле метода, а не зависимостью: иначе 503 «контента нет» перекрыл бы 422 по параметрам.
-AUTH_NOTE = "\n\nТокен пока не проверяется — проверка появится с входом (A1.5)."
 
 
 def _refs(s: Snapshot, kind: str) -> list[ContentRef]:
@@ -27,8 +26,8 @@ def _scenario(slug: str, s: Snapshot) -> ScenarioResponse:
 
 
 @router.get("/content/manifest", response_model=Manifest, responses=responses(401, 503),
-            description="Версии опубликованного контента. Клиент сверяет с кешем и докачивает изменившееся." + AUTH_NOTE)
-def manifest(session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> Manifest:
+            description="Версии опубликованного контента. Клиент сверяет с кешем и докачивает изменившееся.")
+def manifest(session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> Manifest:
     s = snapshot(session)
     return Manifest(
         content_version=str(s.release), published_at=s.published_at,
@@ -39,8 +38,8 @@ def manifest(session: Session = Depends(get_session), cred: Credentials = Depend
 
 
 @router.get("/content/bundle", response_model=ContentBundle, responses=responses(401, 503),
-            description="Весь опубликованный контент одним ответом — для офлайн-кеша. Тексты — отдельно, `/i18n/{locale}`." + AUTH_NOTE)
-def bundle(session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> ContentBundle:
+            description="Весь опубликованный контент одним ответом — для офлайн-кеша. Тексты — отдельно, `/i18n/{locale}`.")
+def bundle(session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> ContentBundle:
     s = snapshot(session)
     data = {kind: [item.data for _, item in s.all(kind)] for kind in ("track", "lesson", "question", "deck")}
     return ContentBundle(
@@ -50,8 +49,8 @@ def bundle(session: Session = Depends(get_session), cred: Credentials = Depends(
     )
 
 
-@router.get("/tracks", response_model=list[TrackSummary], responses=responses(401, 503), description="Каталог треков." + AUTH_NOTE)
-def tracks(session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> list[TrackSummary]:
+@router.get("/tracks", response_model=list[TrackSummary], responses=responses(401, 503), description="Каталог треков.")
+def tracks(session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> list[TrackSummary]:
     s = snapshot(session)
     return [
         TrackSummary(
@@ -63,8 +62,8 @@ def tracks(session: Session = Depends(get_session), cred: Credentials = Depends(
 
 
 @router.get("/tracks/{track_id}", response_model=TrackDetail, responses=responses(401, 404, 503),
-            description="Трек с модулями и краткими данными уроков — для экрана «Путь»." + AUTH_NOTE)
-def track(track_id: Slug, session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> TrackDetail:
+            description="Трек с модулями и краткими данными уроков — для экрана «Путь».")
+def track(track_id: Slug, session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> TrackDetail:
     s = snapshot(session)
     t = s.get("track", track_id)
     lessons = {}
@@ -77,24 +76,24 @@ def track(track_id: Slug, session: Session = Depends(get_session), cred: Credent
 
 
 @router.get("/lessons/{lesson_id}", response_model=LessonResponse, responses=responses(401, 404, 503),
-            description="Опубликованная версия урока." + AUTH_NOTE)
-def lesson(lesson_id: Slug, session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> LessonResponse:
+            description="Опубликованная версия урока.")
+def lesson(lesson_id: Slug, session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> LessonResponse:
     s = snapshot(session)
     item = s.get("lesson", lesson_id)
     return LessonResponse(lesson=item.data, version=item.version)
 
 
 @router.get("/scenarios/{scenario_id}", response_model=ScenarioResponse, responses=responses(401, 404, 503),
-            description="Сценарий: топология и конфигурации; трассу клиент считает сам через `simulate()`." + AUTH_NOTE)
-def scenario(scenario_id: Slug, session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> ScenarioResponse:
+            description="Сценарий: топология и конфигурации; трассу клиент считает сам через `simulate()`.")
+def scenario(scenario_id: Slug, session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> ScenarioResponse:
     s = snapshot(session)
     return _scenario(scenario_id, s)
 
 
 @router.get("/i18n/{locale}", response_model=I18nResponse, responses=responses(401, 503),
             description="Тексты контента по ключам. С `since` — только изменения после этой версии "
-            "(если `since` больше текущей версии — все строки заново, `full: true`)." + AUTH_NOTE)
+            "(если `since` больше текущей версии — все строки заново, `full: true`).")
 def i18n(locale: Locale, since: int | None = Query(default=None, ge=0, description="Версия из прошлого ответа"),
-         session: Session = Depends(get_session), cred: Credentials = Depends(bearer)) -> I18nResponse:
+         session: Session = Depends(get_session), auth: Auth = Depends(require_auth)) -> I18nResponse:
     version, full, strings, removed = texts(session, locale, since)
     return I18nResponse(locale=locale, version=version, full=full, strings=strings, removed=removed)

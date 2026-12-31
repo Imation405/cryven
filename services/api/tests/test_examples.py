@@ -48,8 +48,8 @@ def ev(n: int, type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
     "auth-response": (AuthResponse, {
-        "tokens": {"token_type": "Bearer", "access_token": "eyJ…", "access_expires_in_s": 900,
-                   "refresh_token": "r1.…", "refresh_expires_in_s": 2592000},
+        "tokens": {"token_type": "Bearer", "access_token": "cva_Xb3…", "access_expires_in_s": 900,
+                   "refresh_token": "cvr_9kQ…", "refresh_expires_in_s": 15552000},
         "user": USER, "created": True, "merged_guest": True,
     }),
     "me": (User, USER),
@@ -98,8 +98,8 @@ EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
                       "message": "Тип события lab.finished неизвестен серверу"}],
         "server_time": "2026-12-18T05:09:01Z",
         "progress": {
-            "xp_total": 145, "level": 2,
-            "streak": {"current": 3, "best": 5, "last_active_date": "2026-12-18", "freezes_left": 1},
+            "xp_total": 145, "xp_today": 37, "level": 2, "next_level_at": 150,
+            "streak": {"current": 3, "best": 8, "last_active_date": "2026-12-18", "freezes_left": 1, "active_today": True},
             "lessons": {"arp-basics": {"status": "completed", "version": 1, "last_block": 11, "score_pct": 80,
                                        "updated_at": "2026-12-18T05:04:00Z"}},
             "scenarios": {"ping-via-router": {"completed": True, "views": 2}},

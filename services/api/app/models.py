@@ -1,15 +1,17 @@
 """Модели БД. Таблицы появляются вместе с задачами: контент — A1.4, вход — A1.5, прогресс — A1.6."""
 
-from datetime import datetime
+import uuid
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint, Uuid, false, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
-__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText"]
+__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "UserGoals",
+           "LearningEvent", "LessonProgress", "ScenarioView", "QuizAnswer", "TrainerSession", "XpEvent", "UserStreak", "StreakFreeze"]
 
 
 class ContentRelease(Base):
@@ -45,3 +47,161 @@ class ContentText(Base):
     key: Mapped[str] = mapped_column(String(200), primary_key=True)
     version: Mapped[int] = mapped_column(Integer)
     text: Mapped[str | None] = mapped_column(Text)
+
+
+# ---------- Пользователи и вход (A1.5, ТЗ 7.2) ----------
+
+
+class UserAccount(Base):
+    """Удаление аккаунта: персональные данные стираются, способы входа и сессии удаляются, строка остаётся с deleted_at."""
+
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    display_name: Mapped[str | None] = mapped_column(String(80))
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    avatar_url: Mapped[str | None] = mapped_column(Text)
+    locale: Mapped[str] = mapped_column(String(5), default="ru", server_default="ru")
+    timezone: Mapped[str] = mapped_column(String(40), default="Asia/Tashkent", server_default="Asia/Tashkent")
+    role: Mapped[str] = mapped_column(String(16), default="learner", server_default="learner")
+    is_guest: Mapped[bool] = mapped_column(default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuthIdentity(Base):
+    """Способ входа: provider email|phone|apple|google, subject — почта, номер или id у провайдера."""
+
+    __tablename__ = "auth_identities"
+    __table_args__ = (UniqueConstraint("provider", "subject"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(16))
+    subject: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuthSession(Base):
+    """Сессия устройства. Токены хранятся только хешами; prev_refresh_hash — для повтора и обнаружения кражи."""
+
+    __tablename__ = "auth_sessions"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    access_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    refresh_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prev_refresh_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    platform: Mapped[str] = mapped_column(String(10))
+    app_version: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserGoals(Base):
+    __tablename__ = "user_goals"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    goal: Mapped[str] = mapped_column(String(20))
+    track: Mapped[str | None] = mapped_column(String(80))  # slug трека
+    exam_date: Mapped[date | None] = mapped_column(Date)
+    daily_minutes: Mapped[int] = mapped_column(SmallInteger, server_default="15")
+    level_estimate: Mapped[int | None] = mapped_column(SmallInteger)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+# ---------- Прогресс и мотивация (A1.6, ТЗ 7.4, 7.5) ----------
+# Источник правды — журнал learning_events; остальные таблицы — состояние, полученное применением событий.
+
+
+class LearningEvent(Base):
+    __tablename__ = "learning_events"
+    __table_args__ = (UniqueConstraint("user_id", "client_event_id"), Index("ix_learning_events_user_server_ts", "user_id", "server_ts"))
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    client_event_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    type: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    client_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    server_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LessonProgress(Base):
+    __tablename__ = "lesson_progress"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    lesson: Mapped[str] = mapped_column(String(80), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12))  # started | completed
+    last_block: Mapped[int] = mapped_column(SmallInteger)
+    score_pct: Mapped[int | None] = mapped_column(SmallInteger)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), comment="Время события, давшего текущее состояние")
+
+
+class ScenarioView(Base):
+    __tablename__ = "scenario_views"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    scenario: Mapped[str] = mapped_column(String(80), primary_key=True)
+    completed: Mapped[bool]
+    views: Mapped[int] = mapped_column(Integer)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class QuizAnswer(Base):
+    __tablename__ = "quiz_answers"
+    __table_args__ = (Index("ix_quiz_answers_user_created", "user_id", "created_at"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(String(80), index=True)
+    context: Mapped[str] = mapped_column(String(10))
+    context_id: Mapped[str | None] = mapped_column(String(80))
+    answer: Mapped[Any] = mapped_column(JSONB)
+    is_correct: Mapped[bool]
+    time_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TrainerSession(Base):
+    __tablename__ = "trainer_sessions"
+    __table_args__ = (Index("ix_trainer_sessions_user_skill", "user_id", "skill"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    skill: Mapped[str] = mapped_column(String(30))
+    mode: Mapped[str] = mapped_column(String(10))
+    correct: Mapped[int] = mapped_column(SmallInteger)
+    total: Mapped[int] = mapped_column(SmallInteger)
+    duration_s: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class XpEvent(Base):
+    """Журнал XP (только добавление). source_id — slug для разовых наград (урок, сценарий), id события — для остальных."""
+
+    __tablename__ = "xp_events"
+    __table_args__ = (UniqueConstraint("user_id", "source", "source_id"), Index("ix_xp_events_user_created", "user_id", "created_at"))
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    source: Mapped[str] = mapped_column(String(20))  # lesson | scenario | quiz | trainer | card
+    source_id: Mapped[str] = mapped_column(String(80))
+    amount: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), comment="Время события, за которое начислено")
+
+
+class UserStreak(Base):
+    """Заморозки серии. Сама серия считается по дням learning_events и streak_freezes."""
+
+    __tablename__ = "user_streaks"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    freezes_left: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    freeze_awarded_on: Mapped[date | None] = mapped_column(Date)
+
+
+class StreakFreeze(Base):
+    """День, пропуск которого закрыт заморозкой: серия идёт через него, но длину не увеличивает."""
+
+    __tablename__ = "streak_freezes"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)

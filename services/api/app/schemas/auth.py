@@ -71,7 +71,7 @@ class TokenPair(Model):
     access_token: str = Field(description="Короткоживущий токен для заголовка `Authorization: Bearer …`")
     access_expires_in_s: int = Field(examples=[900])
     refresh_token: str = Field(description="Одноразовый: при обновлении выдаётся новый, старый перестаёт действовать")
-    refresh_expires_in_s: int = Field(examples=[2592000])
+    refresh_expires_in_s: int = Field(examples=[15552000])
 
 
 class AuthResponse(Model):
