@@ -16,7 +16,8 @@ REPO = Path(__file__).resolve().parents[3]
 ROOT = Path(__file__).resolve().parents[1]
 TEST_DB = os.environ.get("CRYVEN_TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(not TEST_DB, reason="CRYVEN_TEST_DATABASE_URL не задан (см. services/api/README.md)")
-TABLES = "content_versions, content_releases, content_texts, user_goals, auth_sessions, auth_identities, users"
+TABLES = ("content_versions, content_releases, content_texts, learning_events, lesson_progress, scenario_views, quiz_answers, "
+          "trainer_sessions, xp_events, user_streaks, streak_freezes, user_goals, auth_sessions, auth_identities, users")
 DEVICE = {"platform": "android", "app_version": "0.1.0"}
 
 

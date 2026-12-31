@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session
 from . import security
 from .db import get_session
 from .errors import ApiError
-from .models import AuthIdentity, AuthSession, UserAccount, UserGoals
+from .models import (
+    AuthIdentity, AuthSession, LearningEvent, LessonProgress, QuizAnswer, ScenarioView, StreakFreeze, TrainerSession, UserAccount,
+    UserGoals, UserStreak, XpEvent,
+)
+from .progress import replay
 from .routers.common import Credentials, bearer
 from .schemas.auth import DeviceInfo, TokenPair
 from .schemas.me import User
@@ -98,16 +102,23 @@ def revoke_by_refresh(db: Session, refresh_token: str) -> None:
     )
 
 
+# Всё, что принадлежит пользователю, кроме самой строки users. Новая таблица с user_id — добавить сюда.
+USER_DATA = (AuthIdentity, AuthSession, UserGoals, LearningEvent, LessonProgress, ScenarioView, QuizAnswer, TrainerSession, XpEvent,
+             UserStreak, StreakFreeze)
+
+
 def absorb_guest(db: Session, guest: UserAccount, target: UserAccount) -> None:
-    """Перенос гостя в существующий аккаунт. Сейчас переносятся цели (если у аккаунта их нет); прогресс добавит A1.6."""
+    """Перенос гостя в существующий аккаунт: журнал событий гостя применяется к аккаунту (прогресс, XP, серия),
+    цели — если у аккаунта их нет. Затем гость удаляется."""
     if db.get(UserGoals, target.id) is None:
         db.execute(update(UserGoals).where(UserGoals.user_id == guest.id).values(user_id=target.id))
+    replay(db, guest, target)
     delete_account(db, guest)
 
 
 def delete_account(db: Session, user: UserAccount) -> None:
-    """Персональные данные стираются, способы входа, сессии и цели удаляются; строка остаётся обезличенной."""
-    for model in (AuthIdentity, AuthSession, UserGoals):
+    """Персональные данные стираются, все данные пользователя (вход, цели, прогресс) удаляются; остаётся пустая строка users."""
+    for model in USER_DATA:
         db.execute(delete(model).where(model.user_id == user.id))
     user.display_name = user.email = user.phone = user.password_hash = user.avatar_url = None
     user.deleted_at = security.now()
