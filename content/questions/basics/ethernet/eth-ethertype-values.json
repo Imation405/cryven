@@ -1,0 +1,58 @@
+{
+  "id": "eth-ethertype-values",
+  "track": "basics",
+  "type": "match",
+  "objective": "basics:1.1",
+  "difficulty": 2,
+  "text_key": "q.eth-ethertype-values.text",
+  "left": [
+    {
+      "id": "1",
+      "text_key": "q.eth-ethertype-values.l1"
+    },
+    {
+      "id": "2",
+      "text_key": "q.eth-ethertype-values.l2"
+    },
+    {
+      "id": "3",
+      "text_key": "q.eth-ethertype-values.l3"
+    }
+  ],
+  "right": [
+    {
+      "id": "a",
+      "text_key": "q.eth-ethertype-values.ra"
+    },
+    {
+      "id": "b",
+      "text_key": "q.eth-ethertype-values.rb"
+    },
+    {
+      "id": "c",
+      "text_key": "q.eth-ethertype-values.rc"
+    },
+    {
+      "id": "d",
+      "text_key": "q.eth-ethertype-values.rd"
+    }
+  ],
+  "answer": {
+    "pairs": [
+      [
+        "1",
+        "a"
+      ],
+      [
+        "2",
+        "b"
+      ],
+      [
+        "3",
+        "c"
+      ]
+    ]
+  },
+  "explanation_key": "q.eth-ethertype-values.explanation",
+  "source": "IEEE EtherType registry (реестр IANA ieee-802-numbers); RFC 894; RFC 826; RFC 2464, раздел 3; RFC 792"
+}

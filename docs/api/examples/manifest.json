@@ -39,6 +39,70 @@
     {
       "id": "arp-request-fields",
       "version": 1
+    },
+    {
+      "id": "eth-ethertype-values",
+      "version": 1
+    },
+    {
+      "id": "eth-frame-facts",
+      "version": 1
+    },
+    {
+      "id": "eth-mac-group-bit",
+      "version": 1
+    },
+    {
+      "id": "eth-padding-bytes",
+      "version": 1
+    },
+    {
+      "id": "icmp-message-types",
+      "version": 1
+    },
+    {
+      "id": "icmp-no-reply-causes",
+      "version": 1
+    },
+    {
+      "id": "icmp-reply-fields",
+      "version": 1
+    },
+    {
+      "id": "icmp-reply-ttl",
+      "version": 1
+    },
+    {
+      "id": "rt-forward-steps",
+      "version": 1
+    },
+    {
+      "id": "rt-next-hop-mac",
+      "version": 1
+    },
+    {
+      "id": "rt-ttl-expired",
+      "version": 1
+    },
+    {
+      "id": "rt-what-changes",
+      "version": 1
+    },
+    {
+      "id": "sw-aging-default",
+      "version": 1
+    },
+    {
+      "id": "sw-first-arp-order",
+      "version": 1
+    },
+    {
+      "id": "sw-flood-cases",
+      "version": 1
+    },
+    {
+      "id": "sw-learn-source",
+      "version": 1
     }
   ],
   "decks": [

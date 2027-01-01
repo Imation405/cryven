@@ -1,0 +1,36 @@
+{
+  "id": "rt-forward-steps",
+  "track": "basics",
+  "type": "order",
+  "objective": "basics:2.2",
+  "difficulty": 2,
+  "text_key": "q.rt-forward-steps.text",
+  "items": [
+    {
+      "id": "a",
+      "text_key": "q.rt-forward-steps.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.rt-forward-steps.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.rt-forward-steps.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.rt-forward-steps.d"
+    }
+  ],
+  "answer": {
+    "order": [
+      "c",
+      "b",
+      "d",
+      "a"
+    ]
+  },
+  "explanation_key": "q.rt-forward-steps.explanation",
+  "source": "RFC 1812, раздел 5.2.1.2; трасса ping-via-router (события 14–20)"
+}
