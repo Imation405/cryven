@@ -31,6 +31,14 @@ main() {
   done <"$env_file"
   port=${CRYVEN_PORT:?в $env_file нет CRYVEN_PORT}
 
+  # Node — для сборки контента. У root он бывает только через nvm: тогда подключаем nvm (он не терпит set -eu).
+  if ! command -v npm >/dev/null && [[ -s ${NVM_DIR:-$HOME/.nvm}/nvm.sh ]]; then
+    set +eu
+    . "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+    set -eu
+  fi
+  command -v npm >/dev/null || fail "нет node/npm в PATH (нужен Node 22.15+ для сборки контента)"
+
   cd "$root"
   [[ -z $(git status --porcelain --untracked-files=no) ]] || fail "в $root есть незакоммиченные правки — деплой только из чистой копии"
   git fetch --quiet origin
@@ -48,7 +56,11 @@ main() {
   echo "== копия базы перед миграциями"
   .venv/bin/python -m app.backup create --label predeploy
   .venv/bin/alembic upgrade head
-  .venv/bin/python -m app.content_import "$root/dist/content-bundle.json"
+  local drafts=()
+  if [[ ${CRYVEN_CONTENT_DRAFTS:-0} == 1 ]]; then
+    drafts=(--drafts)  # тестовый сервер: черновики тоже видны (api.env.example)
+  fi
+  .venv/bin/python -m app.content_import "$root/dist/content-bundle.json" "${drafts[@]}"
 
   # 9>&- — запущенный сервер не должен унаследовать блокировку деплоя (иначе следующий деплой «уже идёт»)
   if [[ -n ${CRYVEN_RESTART_CMD:-} ]]; then
