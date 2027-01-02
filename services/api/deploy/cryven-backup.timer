@@ -1,0 +1,12 @@
+# /etc/systemd/system/cryven-backup.timer — раз в сутки ночью; Persistent: пропущенный запуск (сервер был выключен)
+# выполняется после включения.
+[Unit]
+Description=Cryven: ежедневная копия базы
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
