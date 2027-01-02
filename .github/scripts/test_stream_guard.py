@@ -16,6 +16,15 @@ class StreamGuardTests(unittest.TestCase):
     def test_a_cannot_touch_mobile_even_if_branch_is_named_b(self):
         self.assertFalse(self.check("jamoliddinrikhsiyev", ["apps/mobile/src/App.tsx"]))
 
+    def test_learning_content_belongs_to_a(self):
+        for path in ["content/lessons/a.json", "content/questions/a.json", "content/cards/a.json",
+                     "content/tracks/a.json", "content/i18n/ru/les/a.md", "content/glossary.json"]:
+            with self.subTest(path=path):
+                self.assertTrue(self.check("jamoliddinrikhsiyev", [path]))
+                self.assertFalse(self.check("Imation405", [path]))
+        self.assertFalse(self.check("jamoliddinrikhsiyev", ["content/cards/a.json", "package.json"]))
+        self.assertFalse(self.check("jamoliddinrikhsiyev", ["apps/mobile/src/i18n/ru.json"]))
+
     def test_b_accepts_mobile(self):
         self.assertTrue(self.check("Imation405", ["apps/mobile/src/App.tsx"]))
 
@@ -24,7 +33,9 @@ class StreamGuardTests(unittest.TestCase):
 
     def test_shared_and_unknown_paths_require_owner(self):
         for path in ["package.json", ".github/workflows/stream-boundaries.yml",
-                     ".github/CODEOWNERS", "docs/SPLIT.md", "content/lessons/a.json", "new-folder/a"]:
+                     ".github/CODEOWNERS", "docs/SPLIT.md", "content/README.md", "content/media/a.png",
+                     "content/lessons-old/a", "content/glossary.json.bak", "package-lock.json",
+                     "docs/TASKS.md", "new-folder/a"]:
             self.assertFalse(self.check("jamoliddinrikhsiyev", [path]))
             self.assertFalse(self.check("Imation405", [path]))
 

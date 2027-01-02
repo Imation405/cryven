@@ -414,8 +414,11 @@ class Checker {
     const f = `scenarios/${s.meta.id}`;
     this.text(f, s.meta.title_key, "title_key");
     this.text(f, s.meta.description_key, "description_key");
+    // Пояснение показывается по событию трассы: причина, которой в трассе нет, — мёртвый текст.
+    const reasons = s.simulation ? new Set(s.simulation.events.map((e) => e.reason.code as string)) : undefined;
     for (const n of s.scenario.narration ?? []) {
       if (!(REASON_CODES as readonly string[]).includes(n.on_reason)) this.error(f, `narration: неизвестный код причины ${n.on_reason}`);
+      else if (reasons && !reasons.has(n.on_reason)) this.error(f, `narration: причины ${n.on_reason} нет в трассе сценария`);
       this.text(f, n.text_key, `narration ${n.on_reason}`);
     }
   }

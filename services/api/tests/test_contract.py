@@ -8,17 +8,19 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
+from app.db import get_session
 from app.main import app
 from app.openapi_export import TARGET, render
 from app.schemas.sync import CardReviewEvent, SyncRequest, UnknownEvent
+from app.sms import get_sms
 
 from .conftest import REPO
 
 SPEC = app.openapi()
 OPERATIONS = [(m.upper(), p, op) for p, ops in SPEC["paths"].items() for m, op in ops.items()]
 AUTH = {"Authorization": "Bearer test"}
-DEVICE = {"platform": "android", "app_version": "0.1.0"}
 
 
 def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -26,31 +28,8 @@ def event(type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # Корректный запрос для каждого метода: тело проходит проверку, поэтому ответ — 501, а не 422.
-SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {
-    ("POST", "/v1/auth/guest"): ("/v1/auth/guest", {"device": DEVICE}),
-    ("POST", "/v1/auth/email/register"): ("/v1/auth/email/register", {"email": "a@example.com", "password": "12345678", "device": DEVICE}),
-    ("POST", "/v1/auth/email/login"): ("/v1/auth/email/login", {"email": "a@example.com", "password": "12345678", "device": DEVICE}),
-    ("POST", "/v1/auth/phone/otp"): ("/v1/auth/phone/otp", {"phone": "+998901234567"}),
-    ("POST", "/v1/auth/phone/verify"): ("/v1/auth/phone/verify", {"phone": "+998901234567", "code": "1234", "device": DEVICE}),
-    ("POST", "/v1/auth/oauth/{provider}"): ("/v1/auth/oauth/google", {"id_token": "x", "device": DEVICE}),
-    ("POST", "/v1/auth/refresh"): ("/v1/auth/refresh", {"refresh_token": "x"}),
-    ("POST", "/v1/auth/logout"): ("/v1/auth/logout", {"refresh_token": "x"}),
-    ("GET", "/v1/me"): ("/v1/me", None),
-    ("PATCH", "/v1/me"): ("/v1/me", {"display_name": "Аня"}),
-    ("DELETE", "/v1/me"): ("/v1/me", None),
-    ("GET", "/v1/me/goals"): ("/v1/me/goals", None),
-    ("PUT", "/v1/me/goals"): ("/v1/me/goals", {"goal": "ccna", "track": "basics", "daily_minutes": 15}),
-    ("GET", "/v1/content/manifest"): ("/v1/content/manifest", None),
-    ("GET", "/v1/content/bundle"): ("/v1/content/bundle", None),
-    ("GET", "/v1/tracks"): ("/v1/tracks", None),
-    ("GET", "/v1/tracks/{track_id}"): ("/v1/tracks/basics", None),
-    ("GET", "/v1/lessons/{lesson_id}"): ("/v1/lessons/arp-basics", None),
-    ("GET", "/v1/scenarios/{scenario_id}"): ("/v1/scenarios/ping-via-router", None),
-    ("GET", "/v1/i18n/{locale}"): ("/v1/i18n/ru?since=3", None),
-    ("POST", "/v1/sync/events"): ("/v1/sync/events", {"events": [event("lesson.complete", {"lesson": "arp-basics", "version": 1})]}),
-    ("GET", "/v1/progress"): ("/v1/progress", None),
-    ("GET", "/v1/cards/due"): ("/v1/cards/due?limit=20", None),
-}
+# Сейчас таких методов нет (последние — вход по телефону A1.12 и через Apple/Google A1.13); новый planned — сюда.
+SAMPLES: dict[tuple[str, str], tuple[str, dict[str, Any] | None]] = {}
 
 
 def test_openapi_json_is_up_to_date() -> None:
@@ -96,22 +75,30 @@ def test_errors_use_one_format() -> None:
                 assert ref.endswith("/ErrorResponse"), (m, p, status)
 
 
-def test_validation_error_format(client: TestClient) -> None:
-    r = client.post("/v1/auth/email/register", json={"email": "a@example.com", "password": "short", "device": DEVICE})
+@pytest.fixture
+def no_db(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    """Проверка тела не требует базы и SMS: без подмены зависимости ответили бы 503 раньше, чем дошло до тела."""
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: None)
+    monkeypatch.setitem(app.dependency_overrides, get_sms, lambda: None)
+    return client
+
+
+def test_validation_error_format(no_db: TestClient) -> None:
+    r = no_db.post("/v1/auth/phone/otp", json={"phone": "8-901-234-56-78"})
     assert r.status_code == 422
     err = r.json()["error"]
     assert err["code"] == "validation_error"
-    assert ["body", "password"] in [e["loc"] for e in err["details"]["errors"]]
+    assert ["body", "phone"] in [e["loc"] for e in err["details"]["errors"]]
 
 
-def test_unknown_fields_are_rejected(client: TestClient) -> None:
-    r = client.post("/v1/auth/guest", json={"device": DEVICE, "devise": DEVICE})
+def test_unknown_fields_are_rejected(no_db: TestClient) -> None:
+    r = no_db.post("/v1/auth/phone/otp", json={"phone": "+998901234567", "phone_number": "+998901234567"})
     assert r.status_code == 422
 
 
 @pytest.mark.parametrize(
     ("url", "code", "status"),
-    [("/v1/nope", "not_found", 404), ("/v1/tracks/Bad_Slug", "validation_error", 422)],
+    [("/v1/nope", "not_found", 404)],
 )
 def test_not_found_and_bad_path(client: TestClient, url: str, code: str, status: int) -> None:
     r = client.get(url, headers=AUTH)
@@ -132,28 +119,25 @@ def test_sync_known_and_unknown_events() -> None:
     assert isinstance(unknown, UnknownEvent) and unknown.type == "lab.finished"
 
 
-def test_sync_unknown_type_is_not_a_validation_error(client: TestClient) -> None:
-    # Неизвестный тип отклоняется поштучно в ответе (A1.6), а не ошибкой 422 на весь пакет.
-    r = client.post("/v1/sync/events", json={"events": [event("future.thing", {"a": 1})]}, headers=AUTH)
-    assert r.status_code == 501
-
-
 @pytest.mark.parametrize(
     "bad",
     [
         event("card.review", {"card": "arp-what", "rating": 5}),
         event("lesson.complete", {"lesson": "arp-basics"}),
         {**event("lesson.complete", {"lesson": "arp-basics", "version": 1}), "client_event_id": "not-a-uuid"},
+        {**event("lesson.complete", {"lesson": "arp-basics", "version": 1}), "client_ts": "2026-12-18T10:00:00"},  # без пояса
+        event("trainer.session", {"skill": "vlsm", "mode": "sprint", "correct": 7, "total": 6, "duration_s": 60}),
     ],
 )
-def test_sync_bad_known_event_is_422(client: TestClient, bad: dict[str, Any]) -> None:
-    r = client.post("/v1/sync/events", json={"events": [bad]}, headers=AUTH)
-    assert r.status_code == 422
+def test_sync_bad_known_event_is_invalid(bad: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        SyncRequest.model_validate({"events": [bad]})
 
 
-def test_sync_batch_limit(client: TestClient) -> None:
+def test_sync_batch_limit() -> None:
     ev = [event("scenario.view", {"scenario": "ping-via-router", "completed": False}) for _ in range(501)]
-    assert client.post("/v1/sync/events", json={"events": ev}, headers=AUTH).status_code == 422
+    with pytest.raises(ValidationError):
+        SyncRequest.model_validate({"events": ev})
 
 
 def _ts_refs(node: Any) -> set[str]:

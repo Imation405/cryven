@@ -1,0 +1,593 @@
+[
+  {
+    "seq": 0,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_START",
+      "params": {
+        "device": "PC1",
+        "dst": "10.2.5.50",
+        "count": 1
+      }
+    }
+  },
+  {
+    "seq": 1,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ROUTE_VIA_GATEWAY",
+      "params": {
+        "dst": "10.2.5.50",
+        "subnet": "10.0.1.0/24",
+        "gw": "10.0.1.1"
+      }
+    }
+  },
+  {
+    "seq": 2,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.0.1.1"
+      }
+    }
+  },
+  {
+    "seq": 3,
+    "t_us": 0,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000101",
+    "tx_id": 1,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.1.1",
+        "sender_ip": "10.0.1.10"
+      }
+    }
+  },
+  {
+    "seq": 4,
+    "t_us": 100,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000101",
+    "tx_id": 1,
+    "reason": {
+      "code": "ARP_REQUEST_FOR_ME",
+      "params": {
+        "target_ip": "10.0.1.1",
+        "sender_ip": "10.0.1.10",
+        "sender_mac": "00:50:79:66:68:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.1.10",
+          "mac": "00:50:79:66:68:01",
+          "iface": "Gi0/0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 5,
+    "t_us": 110,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080600010800060400020200000010010a0001010050796668010a00010a",
+    "tx_id": 2,
+    "reason": {
+      "code": "ARP_REPLY_SENT",
+      "params": {
+        "sender_ip": "10.0.1.1",
+        "sender_mac": "02:00:00:00:10:01"
+      }
+    }
+  },
+  {
+    "seq": 6,
+    "t_us": 210,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080600010800060400020200000010010a0001010050796668010a00010a",
+    "tx_id": 2,
+    "reason": {
+      "code": "ARP_REPLY_RECEIVED",
+      "params": {
+        "sender_ip": "10.0.1.1",
+        "sender_mac": "02:00:00:00:10:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.1.1",
+          "mac": "02:00:00:00:10:01",
+          "iface": "eth0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 7,
+    "t_us": 220,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100100507966680108004500003c00010000400160830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 3,
+    "reason": {
+      "code": "ICMP_ECHO_REQUEST_SENT",
+      "params": {
+        "src": "10.0.1.10",
+        "dst": "10.2.5.50",
+        "id": 1,
+        "seq": 1
+      }
+    }
+  },
+  {
+    "seq": 8,
+    "t_us": 320,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100100507966680108004500003c00010000400160830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 3,
+    "reason": {
+      "code": "RT_LPM_CHOSEN",
+      "params": {
+        "dst": "10.2.5.50",
+        "prefix": "10.2.5.0/24",
+        "candidates": [
+          "10.2.5.0/24",
+          "10.2.0.0/16"
+        ]
+      }
+    }
+  },
+  {
+    "seq": 9,
+    "t_us": 320,
+    "device": "r1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.0.13.3"
+      }
+    }
+  },
+  {
+    "seq": 10,
+    "t_us": 330,
+    "device": "r1",
+    "iface": "Gi0/2",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000001003080600010800060400010200000010030a000d010000000000000a000d03",
+    "tx_id": 4,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.13.3",
+        "sender_ip": "10.0.13.1"
+      }
+    }
+  },
+  {
+    "seq": 11,
+    "t_us": 430,
+    "device": "r3",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000001003080600010800060400010200000010030a000d010000000000000a000d03",
+    "tx_id": 4,
+    "reason": {
+      "code": "ARP_REQUEST_FOR_ME",
+      "params": {
+        "target_ip": "10.0.13.3",
+        "sender_ip": "10.0.13.1",
+        "sender_mac": "02:00:00:00:10:03"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.13.1",
+          "mac": "02:00:00:00:10:03",
+          "iface": "Gi0/0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 12,
+    "t_us": 440,
+    "device": "r3",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "020000001003020000003001080600010800060400020200000030010a000d030200000010030a000d01",
+    "tx_id": 5,
+    "reason": {
+      "code": "ARP_REPLY_SENT",
+      "params": {
+        "sender_ip": "10.0.13.3",
+        "sender_mac": "02:00:00:00:30:01"
+      }
+    }
+  },
+  {
+    "seq": 13,
+    "t_us": 540,
+    "device": "r1",
+    "iface": "Gi0/2",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "020000001003020000003001080600010800060400020200000030010a000d030200000010030a000d01",
+    "tx_id": 5,
+    "reason": {
+      "code": "ARP_REPLY_RECEIVED",
+      "params": {
+        "sender_ip": "10.0.13.3",
+        "sender_mac": "02:00:00:00:30:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.13.3",
+          "mac": "02:00:00:00:30:01",
+          "iface": "Gi0/2"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 14,
+    "t_us": 550,
+    "device": "r1",
+    "iface": "Gi0/2",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000300102000000100308004500003c000100003f0161830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 6,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/2",
+        "ttl_before": 64,
+        "ttl_after": 63
+      }
+    }
+  },
+  {
+    "seq": 15,
+    "t_us": 650,
+    "device": "r3",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000300102000000100308004500003c000100003f0161830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 6,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.2.5.50",
+        "prefix": "10.2.5.0/24",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 16,
+    "t_us": 650,
+    "device": "r3",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.2.5.50"
+      }
+    }
+  },
+  {
+    "seq": 17,
+    "t_us": 660,
+    "device": "r3",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000003002080600010800060400010200000030020a0205010000000000000a020532",
+    "tx_id": 7,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.2.5.50",
+        "sender_ip": "10.2.5.1"
+      }
+    }
+  },
+  {
+    "seq": 18,
+    "t_us": 760,
+    "device": "pc2",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000003002080600010800060400010200000030020a0205010000000000000a020532",
+    "tx_id": 7,
+    "reason": {
+      "code": "ARP_REQUEST_FOR_ME",
+      "params": {
+        "target_ip": "10.2.5.50",
+        "sender_ip": "10.2.5.1",
+        "sender_mac": "02:00:00:00:30:02"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.2.5.1",
+          "mac": "02:00:00:00:30:02",
+          "iface": "eth0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 19,
+    "t_us": 770,
+    "device": "pc2",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "020000003002005079666802080600010800060400020050796668020a0205320200000030020a020501",
+    "tx_id": 8,
+    "reason": {
+      "code": "ARP_REPLY_SENT",
+      "params": {
+        "sender_ip": "10.2.5.50",
+        "sender_mac": "00:50:79:66:68:02"
+      }
+    }
+  },
+  {
+    "seq": 20,
+    "t_us": 870,
+    "device": "r3",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "020000003002005079666802080600010800060400020050796668020a0205320200000030020a020501",
+    "tx_id": 8,
+    "reason": {
+      "code": "ARP_REPLY_RECEIVED",
+      "params": {
+        "sender_ip": "10.2.5.50",
+        "sender_mac": "00:50:79:66:68:02"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.2.5.50",
+          "mac": "00:50:79:66:68:02",
+          "iface": "Gi0/1"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 21,
+    "t_us": 880,
+    "device": "r3",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "00507966680202000000300208004500003c000100003e0162830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 9,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 63,
+        "ttl_after": 62
+      }
+    }
+  },
+  {
+    "seq": 22,
+    "t_us": 980,
+    "device": "pc2",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "00507966680202000000300208004500003c000100003e0162830a00010a0a020532080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 9,
+    "reason": {
+      "code": "ICMP_ECHO_REQUEST_RECEIVED",
+      "params": {
+        "src": "10.0.1.10",
+        "dst": "10.2.5.50"
+      }
+    }
+  },
+  {
+    "seq": 23,
+    "t_us": 980,
+    "device": "pc2",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ROUTE_VIA_GATEWAY",
+      "params": {
+        "dst": "10.0.1.10",
+        "subnet": "10.2.5.0/24",
+        "gw": "10.2.5.1"
+      }
+    }
+  },
+  {
+    "seq": 24,
+    "t_us": 990,
+    "device": "pc2",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000300200507966680208004500003c00010000400160830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 10,
+    "reason": {
+      "code": "ICMP_ECHO_REPLY_SENT",
+      "params": {
+        "src": "10.2.5.50",
+        "dst": "10.0.1.10",
+        "id": 1,
+        "seq": 1
+      }
+    }
+  },
+  {
+    "seq": 25,
+    "t_us": 1090,
+    "device": "r3",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000300200507966680208004500003c00010000400160830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 10,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.0.1.10",
+        "prefix": "10.0.1.0/24",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 26,
+    "t_us": 1100,
+    "device": "r3",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100302000000300108004500003c000100003f0161830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 11,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 64,
+        "ttl_after": 63
+      }
+    }
+  },
+  {
+    "seq": 27,
+    "t_us": 1200,
+    "device": "r1",
+    "iface": "Gi0/2",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100302000000300108004500003c000100003f0161830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 11,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.0.1.10",
+        "prefix": "10.0.1.0/24",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 28,
+    "t_us": 1210,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "00507966680102000000100108004500003c000100003e0162830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 12,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 63,
+        "ttl_after": 62
+      }
+    }
+  },
+  {
+    "seq": 29,
+    "t_us": 1310,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "00507966680102000000100108004500003c000100003e0162830a0205320a00010a00000efd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 12,
+    "reason": {
+      "code": "ICMP_ECHO_REPLY_RECEIVED",
+      "params": {
+        "src": "10.2.5.50",
+        "ttl": 62,
+        "rtt_us": 1310
+      }
+    }
+  },
+  {
+    "seq": 30,
+    "t_us": 1310,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_DONE",
+      "params": {
+        "sent": 1,
+        "received": 1
+      }
+    }
+  }
+]

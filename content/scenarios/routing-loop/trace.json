@@ -1,0 +1,2631 @@
+[
+  {
+    "seq": 0,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_START",
+      "params": {
+        "device": "PC1",
+        "dst": "10.9.9.9",
+        "count": 1
+      }
+    }
+  },
+  {
+    "seq": 1,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ROUTE_VIA_GATEWAY",
+      "params": {
+        "dst": "10.9.9.9",
+        "subnet": "10.0.1.0/24",
+        "gw": "10.0.1.1"
+      }
+    }
+  },
+  {
+    "seq": 2,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.0.1.1"
+      }
+    }
+  },
+  {
+    "seq": 3,
+    "t_us": 0,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000101",
+    "tx_id": 1,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.1.1",
+        "sender_ip": "10.0.1.10"
+      }
+    }
+  },
+  {
+    "seq": 4,
+    "t_us": 100,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000101",
+    "tx_id": 1,
+    "reason": {
+      "code": "ARP_REQUEST_FOR_ME",
+      "params": {
+        "target_ip": "10.0.1.1",
+        "sender_ip": "10.0.1.10",
+        "sender_mac": "00:50:79:66:68:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.1.10",
+          "mac": "00:50:79:66:68:01",
+          "iface": "Gi0/0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 5,
+    "t_us": 110,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080600010800060400020200000010010a0001010050796668010a00010a",
+    "tx_id": 2,
+    "reason": {
+      "code": "ARP_REPLY_SENT",
+      "params": {
+        "sender_ip": "10.0.1.1",
+        "sender_mac": "02:00:00:00:10:01"
+      }
+    }
+  },
+  {
+    "seq": 6,
+    "t_us": 210,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080600010800060400020200000010010a0001010050796668010a00010a",
+    "tx_id": 2,
+    "reason": {
+      "code": "ARP_REPLY_RECEIVED",
+      "params": {
+        "sender_ip": "10.0.1.1",
+        "sender_mac": "02:00:00:00:10:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.1.1",
+          "mac": "02:00:00:00:10:01",
+          "iface": "eth0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 7,
+    "t_us": 220,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100100507966680108004500003c0001000040015ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 3,
+    "reason": {
+      "code": "ICMP_ECHO_REQUEST_SENT",
+      "params": {
+        "src": "10.0.1.10",
+        "dst": "10.9.9.9",
+        "id": 1,
+        "seq": 1
+      }
+    }
+  },
+  {
+    "seq": 8,
+    "t_us": 320,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100100507966680108004500003c0001000040015ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 3,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 9,
+    "t_us": 320,
+    "device": "r1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.0.12.2"
+      }
+    }
+  },
+  {
+    "seq": 10,
+    "t_us": 330,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000001002080600010800060400010200000010020a000c010000000000000a000c02",
+    "tx_id": 4,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.12.2",
+        "sender_ip": "10.0.12.1"
+      }
+    }
+  },
+  {
+    "seq": 11,
+    "t_us": 430,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff020000001002080600010800060400010200000010020a000c010000000000000a000c02",
+    "tx_id": 4,
+    "reason": {
+      "code": "ARP_REQUEST_FOR_ME",
+      "params": {
+        "target_ip": "10.0.12.2",
+        "sender_ip": "10.0.12.1",
+        "sender_mac": "02:00:00:00:10:02"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.12.1",
+          "mac": "02:00:00:00:10:02",
+          "iface": "Gi0/0"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 12,
+    "t_us": 440,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "020000001002020000002001080600010800060400020200000020010a000c020200000010020a000c01",
+    "tx_id": 5,
+    "reason": {
+      "code": "ARP_REPLY_SENT",
+      "params": {
+        "sender_ip": "10.0.12.2",
+        "sender_mac": "02:00:00:00:20:01"
+      }
+    }
+  },
+  {
+    "seq": 13,
+    "t_us": 540,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "020000001002020000002001080600010800060400020200000020010a000c020200000010020a000c01",
+    "tx_id": 5,
+    "reason": {
+      "code": "ARP_REPLY_RECEIVED",
+      "params": {
+        "sender_ip": "10.0.12.2",
+        "sender_mac": "02:00:00:00:20:01"
+      }
+    },
+    "table_changes": [
+      {
+        "table": "arp",
+        "op": "add",
+        "row": {
+          "ip": "10.0.12.2",
+          "mac": "02:00:00:00:20:01",
+          "iface": "Gi0/1"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 14,
+    "t_us": 550,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003f015da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 6,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 64,
+        "ttl_after": 63
+      }
+    }
+  },
+  {
+    "seq": 15,
+    "t_us": 650,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003f015da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 6,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 16,
+    "t_us": 660,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003e015ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 7,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 63,
+        "ttl_after": 62
+      }
+    }
+  },
+  {
+    "seq": 17,
+    "t_us": 760,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003e015ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 7,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 18,
+    "t_us": 770,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003d015fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 8,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 62,
+        "ttl_after": 61
+      }
+    }
+  },
+  {
+    "seq": 19,
+    "t_us": 870,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003d015fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 8,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 20,
+    "t_us": 880,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003c0160a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 9,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 61,
+        "ttl_after": 60
+      }
+    }
+  },
+  {
+    "seq": 21,
+    "t_us": 980,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003c0160a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 9,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 22,
+    "t_us": 990,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003b0161a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 10,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 60,
+        "ttl_after": 59
+      }
+    }
+  },
+  {
+    "seq": 23,
+    "t_us": 1090,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100003b0161a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 10,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 24,
+    "t_us": 1100,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003a0162a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 11,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 59,
+        "ttl_after": 58
+      }
+    }
+  },
+  {
+    "seq": 25,
+    "t_us": 1200,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100003a0162a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 11,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 26,
+    "t_us": 1210,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000390163a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 12,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 58,
+        "ttl_after": 57
+      }
+    }
+  },
+  {
+    "seq": 27,
+    "t_us": 1310,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000390163a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 12,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 28,
+    "t_us": 1320,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000380164a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 13,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 57,
+        "ttl_after": 56
+      }
+    }
+  },
+  {
+    "seq": 29,
+    "t_us": 1420,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000380164a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 13,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 30,
+    "t_us": 1430,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000370165a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 14,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 56,
+        "ttl_after": 55
+      }
+    }
+  },
+  {
+    "seq": 31,
+    "t_us": 1530,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000370165a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 14,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 32,
+    "t_us": 1540,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000360166a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 15,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 55,
+        "ttl_after": 54
+      }
+    }
+  },
+  {
+    "seq": 33,
+    "t_us": 1640,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000360166a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 15,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 34,
+    "t_us": 1650,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000350167a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 16,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 54,
+        "ttl_after": 53
+      }
+    }
+  },
+  {
+    "seq": 35,
+    "t_us": 1750,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000350167a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 16,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 36,
+    "t_us": 1760,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000340168a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 17,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 53,
+        "ttl_after": 52
+      }
+    }
+  },
+  {
+    "seq": 37,
+    "t_us": 1860,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000340168a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 17,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 38,
+    "t_us": 1870,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000330169a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 18,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 52,
+        "ttl_after": 51
+      }
+    }
+  },
+  {
+    "seq": 39,
+    "t_us": 1970,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000330169a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 18,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 40,
+    "t_us": 1980,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000032016aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 19,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 51,
+        "ttl_after": 50
+      }
+    }
+  },
+  {
+    "seq": 41,
+    "t_us": 2080,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000032016aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 19,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 42,
+    "t_us": 2090,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000031016ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 20,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 50,
+        "ttl_after": 49
+      }
+    }
+  },
+  {
+    "seq": 43,
+    "t_us": 2190,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000031016ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 20,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 44,
+    "t_us": 2200,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000030016ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 21,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 49,
+        "ttl_after": 48
+      }
+    }
+  },
+  {
+    "seq": 45,
+    "t_us": 2300,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000030016ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 21,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 46,
+    "t_us": 2310,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002f016da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 22,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 48,
+        "ttl_after": 47
+      }
+    }
+  },
+  {
+    "seq": 47,
+    "t_us": 2410,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002f016da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 22,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 48,
+    "t_us": 2420,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002e016ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 23,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 47,
+        "ttl_after": 46
+      }
+    }
+  },
+  {
+    "seq": 49,
+    "t_us": 2520,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002e016ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 23,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 50,
+    "t_us": 2530,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002d016fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 24,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 46,
+        "ttl_after": 45
+      }
+    }
+  },
+  {
+    "seq": 51,
+    "t_us": 2630,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002d016fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 24,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 52,
+    "t_us": 2640,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002c0170a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 25,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 45,
+        "ttl_after": 44
+      }
+    }
+  },
+  {
+    "seq": 53,
+    "t_us": 2740,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002c0170a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 25,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 54,
+    "t_us": 2750,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002b0171a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 26,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 44,
+        "ttl_after": 43
+      }
+    }
+  },
+  {
+    "seq": 55,
+    "t_us": 2850,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100002b0171a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 26,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 56,
+    "t_us": 2860,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002a0172a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 27,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 43,
+        "ttl_after": 42
+      }
+    }
+  },
+  {
+    "seq": 57,
+    "t_us": 2960,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100002a0172a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 27,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 58,
+    "t_us": 2970,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000290173a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 28,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 42,
+        "ttl_after": 41
+      }
+    }
+  },
+  {
+    "seq": 59,
+    "t_us": 3070,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000290173a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 28,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 60,
+    "t_us": 3080,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000280174a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 29,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 41,
+        "ttl_after": 40
+      }
+    }
+  },
+  {
+    "seq": 61,
+    "t_us": 3180,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000280174a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 29,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 62,
+    "t_us": 3190,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000270175a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 30,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 40,
+        "ttl_after": 39
+      }
+    }
+  },
+  {
+    "seq": 63,
+    "t_us": 3290,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000270175a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 30,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 64,
+    "t_us": 3300,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000260176a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 31,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 39,
+        "ttl_after": 38
+      }
+    }
+  },
+  {
+    "seq": 65,
+    "t_us": 3400,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000260176a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 31,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 66,
+    "t_us": 3410,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000250177a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 32,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 38,
+        "ttl_after": 37
+      }
+    }
+  },
+  {
+    "seq": 67,
+    "t_us": 3510,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000250177a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 32,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 68,
+    "t_us": 3520,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000240178a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 33,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 37,
+        "ttl_after": 36
+      }
+    }
+  },
+  {
+    "seq": 69,
+    "t_us": 3620,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000240178a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 33,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 70,
+    "t_us": 3630,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000230179a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 34,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 36,
+        "ttl_after": 35
+      }
+    }
+  },
+  {
+    "seq": 71,
+    "t_us": 3730,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000230179a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 34,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 72,
+    "t_us": 3740,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000022017aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 35,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 35,
+        "ttl_after": 34
+      }
+    }
+  },
+  {
+    "seq": 73,
+    "t_us": 3840,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000022017aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 35,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 74,
+    "t_us": 3850,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000021017ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 36,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 34,
+        "ttl_after": 33
+      }
+    }
+  },
+  {
+    "seq": 75,
+    "t_us": 3950,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000021017ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 36,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 76,
+    "t_us": 3960,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000020017ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 37,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 33,
+        "ttl_after": 32
+      }
+    }
+  },
+  {
+    "seq": 77,
+    "t_us": 4060,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000020017ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 37,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 78,
+    "t_us": 4070,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001f017da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 38,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 32,
+        "ttl_after": 31
+      }
+    }
+  },
+  {
+    "seq": 79,
+    "t_us": 4170,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001f017da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 38,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 80,
+    "t_us": 4180,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001e017ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 39,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 31,
+        "ttl_after": 30
+      }
+    }
+  },
+  {
+    "seq": 81,
+    "t_us": 4280,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001e017ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 39,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 82,
+    "t_us": 4290,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001d017fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 40,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 30,
+        "ttl_after": 29
+      }
+    }
+  },
+  {
+    "seq": 83,
+    "t_us": 4390,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001d017fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 40,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 84,
+    "t_us": 4400,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001c0180a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 41,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 29,
+        "ttl_after": 28
+      }
+    }
+  },
+  {
+    "seq": 85,
+    "t_us": 4500,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001c0180a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 41,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 86,
+    "t_us": 4510,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001b0181a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 42,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 28,
+        "ttl_after": 27
+      }
+    }
+  },
+  {
+    "seq": 87,
+    "t_us": 4610,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100001b0181a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 42,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 88,
+    "t_us": 4620,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001a0182a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 43,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 27,
+        "ttl_after": 26
+      }
+    }
+  },
+  {
+    "seq": 89,
+    "t_us": 4720,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100001a0182a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 43,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 90,
+    "t_us": 4730,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000190183a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 44,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 26,
+        "ttl_after": 25
+      }
+    }
+  },
+  {
+    "seq": 91,
+    "t_us": 4830,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000190183a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 44,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 92,
+    "t_us": 4840,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000180184a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 45,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 25,
+        "ttl_after": 24
+      }
+    }
+  },
+  {
+    "seq": 93,
+    "t_us": 4940,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000180184a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 45,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 94,
+    "t_us": 4950,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000170185a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 46,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 24,
+        "ttl_after": 23
+      }
+    }
+  },
+  {
+    "seq": 95,
+    "t_us": 5050,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000170185a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 46,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 96,
+    "t_us": 5060,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000160186a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 47,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 23,
+        "ttl_after": 22
+      }
+    }
+  },
+  {
+    "seq": 97,
+    "t_us": 5160,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000160186a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 47,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 98,
+    "t_us": 5170,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000150187a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 48,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 22,
+        "ttl_after": 21
+      }
+    }
+  },
+  {
+    "seq": 99,
+    "t_us": 5270,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000150187a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 48,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 100,
+    "t_us": 5280,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000140188a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 49,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 21,
+        "ttl_after": 20
+      }
+    }
+  },
+  {
+    "seq": 101,
+    "t_us": 5380,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000140188a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 49,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 102,
+    "t_us": 5390,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000130189a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 50,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 20,
+        "ttl_after": 19
+      }
+    }
+  },
+  {
+    "seq": 103,
+    "t_us": 5490,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000130189a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 50,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 104,
+    "t_us": 5500,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000012018aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 51,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 19,
+        "ttl_after": 18
+      }
+    }
+  },
+  {
+    "seq": 105,
+    "t_us": 5600,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000012018aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 51,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 106,
+    "t_us": 5610,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000011018ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 52,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 18,
+        "ttl_after": 17
+      }
+    }
+  },
+  {
+    "seq": 107,
+    "t_us": 5710,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000011018ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 52,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 108,
+    "t_us": 5720,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000010018ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 53,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 17,
+        "ttl_after": 16
+      }
+    }
+  },
+  {
+    "seq": 109,
+    "t_us": 5820,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000010018ca50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 53,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 110,
+    "t_us": 5830,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000f018da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 54,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 16,
+        "ttl_after": 15
+      }
+    }
+  },
+  {
+    "seq": 111,
+    "t_us": 5930,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000f018da50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 54,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 112,
+    "t_us": 5940,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000e018ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 55,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 15,
+        "ttl_after": 14
+      }
+    }
+  },
+  {
+    "seq": 113,
+    "t_us": 6040,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000e018ea50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 55,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 114,
+    "t_us": 6050,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000d018fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 56,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 14,
+        "ttl_after": 13
+      }
+    }
+  },
+  {
+    "seq": 115,
+    "t_us": 6150,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000d018fa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 56,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 116,
+    "t_us": 6160,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000c0190a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 57,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 13,
+        "ttl_after": 12
+      }
+    }
+  },
+  {
+    "seq": 117,
+    "t_us": 6260,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000c0190a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 57,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 118,
+    "t_us": 6270,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000b0191a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 58,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 12,
+        "ttl_after": 11
+      }
+    }
+  },
+  {
+    "seq": 119,
+    "t_us": 6370,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c000100000b0191a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 58,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 120,
+    "t_us": 6380,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000a0192a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 59,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 11,
+        "ttl_after": 10
+      }
+    }
+  },
+  {
+    "seq": 121,
+    "t_us": 6480,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c000100000a0192a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 59,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 122,
+    "t_us": 6490,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000090193a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 60,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 10,
+        "ttl_after": 9
+      }
+    }
+  },
+  {
+    "seq": 123,
+    "t_us": 6590,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000090193a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 60,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 124,
+    "t_us": 6600,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000080194a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 61,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 9,
+        "ttl_after": 8
+      }
+    }
+  },
+  {
+    "seq": 125,
+    "t_us": 6700,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000080194a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 61,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 126,
+    "t_us": 6710,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000070195a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 62,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 8,
+        "ttl_after": 7
+      }
+    }
+  },
+  {
+    "seq": 127,
+    "t_us": 6810,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000070195a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 62,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 128,
+    "t_us": 6820,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000060196a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 63,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 7,
+        "ttl_after": 6
+      }
+    }
+  },
+  {
+    "seq": 129,
+    "t_us": 6920,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000060196a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 63,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 130,
+    "t_us": 6930,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000050197a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 64,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 6,
+        "ttl_after": 5
+      }
+    }
+  },
+  {
+    "seq": 131,
+    "t_us": 7030,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000050197a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 64,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 132,
+    "t_us": 7040,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000040198a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 65,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 5,
+        "ttl_after": 4
+      }
+    }
+  },
+  {
+    "seq": 133,
+    "t_us": 7140,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c00010000040198a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 65,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 134,
+    "t_us": 7150,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000030199a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 66,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 4,
+        "ttl_after": 3
+      }
+    }
+  },
+  {
+    "seq": 135,
+    "t_us": 7250,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c00010000030199a50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 66,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/0"
+      }
+    }
+  },
+  {
+    "seq": 136,
+    "t_us": 7260,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000002019aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 67,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 3,
+        "ttl_after": 2
+      }
+    }
+  },
+  {
+    "seq": 137,
+    "t_us": 7360,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003c0001000002019aa50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 67,
+    "reason": {
+      "code": "RT_ROUTE_FOUND",
+      "params": {
+        "dst": "10.9.9.9",
+        "prefix": "0.0.0.0/0",
+        "iface": "Gi0/1"
+      }
+    }
+  },
+  {
+    "seq": 138,
+    "t_us": 7370,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000001019ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 68,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/1",
+        "ttl_before": 2,
+        "ttl_after": 1
+      }
+    }
+  },
+  {
+    "seq": 139,
+    "t_us": 7470,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "drop",
+    "kind": "frame",
+    "bytes": "02000000200102000000100208004500003c0001000001019ba50a00010a0a090909080006fd00010001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "tx_id": 68,
+    "reason": {
+      "code": "RT_TTL_EXPIRED",
+      "params": {
+        "src": "10.0.1.10",
+        "ttl": 1
+      }
+    }
+  },
+  {
+    "seq": 140,
+    "t_us": 7480,
+    "device": "r2",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003800010000400159b90a000c020a00010a0b00e600000000004500003c0001000001019ba50a00010a0a090909080006fd00010001",
+    "tx_id": 69,
+    "reason": {
+      "code": "ICMP_TIME_EXCEEDED_SENT",
+      "params": {
+        "dst": "10.0.1.10",
+        "target": "10.9.9.9"
+      }
+    }
+  },
+  {
+    "seq": 141,
+    "t_us": 7580,
+    "device": "r1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "02000000100202000000200108004500003800010000400159b90a000c020a00010a0b00e600000000004500003c0001000001019ba50a00010a0a090909080006fd00010001",
+    "tx_id": 69,
+    "reason": {
+      "code": "RT_LPM_CHOSEN",
+      "params": {
+        "dst": "10.0.1.10",
+        "prefix": "10.0.1.0/24",
+        "candidates": [
+          "10.0.1.0/24",
+          "0.0.0.0/0"
+        ]
+      }
+    }
+  },
+  {
+    "seq": 142,
+    "t_us": 7590,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080045000038000100003f015ab90a000c020a00010a0b00e600000000004500003c0001000001019ba50a00010a0a090909080006fd00010001",
+    "tx_id": 70,
+    "reason": {
+      "code": "RT_FORWARD",
+      "params": {
+        "iface": "Gi0/0",
+        "ttl_before": 64,
+        "ttl_after": 63
+      }
+    }
+  },
+  {
+    "seq": 143,
+    "t_us": 7690,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "005079666801020000001001080045000038000100003f015ab90a000c020a00010a0b00e600000000004500003c0001000001019ba50a00010a0a090909080006fd00010001",
+    "tx_id": 70,
+    "reason": {
+      "code": "ICMP_TIME_EXCEEDED_RECEIVED",
+      "params": {
+        "from": "10.0.12.2",
+        "target": "10.9.9.9"
+      }
+    }
+  },
+  {
+    "seq": 144,
+    "t_us": 7690,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_DONE",
+      "params": {
+        "sent": 1,
+        "received": 0
+      }
+    }
+  }
+]

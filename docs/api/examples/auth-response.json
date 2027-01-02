@@ -1,10 +1,10 @@
 {
   "tokens": {
     "token_type": "Bearer",
-    "access_token": "eyJ…",
+    "access_token": "cva_Xb3…",
     "access_expires_in_s": 900,
-    "refresh_token": "r1.…",
-    "refresh_expires_in_s": 2592000
+    "refresh_token": "cvr_9kQ…",
+    "refresh_expires_in_s": 15552000
   },
   "user": {
     "id": 1042,

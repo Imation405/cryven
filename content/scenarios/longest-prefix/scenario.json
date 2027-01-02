@@ -1,0 +1,62 @@
+{
+  "configs": {
+    "pc1": {
+      "ip": "10.0.1.10/24",
+      "gw": "10.0.1.1"
+    },
+    "pc2": {
+      "ip": "10.2.5.50/24",
+      "gw": "10.2.5.1"
+    },
+    "r1": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.1.1 255.255.255.0",
+        " no shutdown",
+        "interface Gi0/1",
+        " ip address 10.0.12.1 255.255.255.0",
+        " no shutdown",
+        "interface Gi0/2",
+        " ip address 10.0.13.1 255.255.255.0",
+        " no shutdown",
+        "ip route 10.2.0.0 255.255.0.0 10.0.12.2",
+        "ip route 10.2.5.0 255.255.255.0 10.0.13.3"
+      ]
+    },
+    "r2": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.12.2 255.255.255.0",
+        " no shutdown"
+      ]
+    },
+    "r3": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.13.3 255.255.255.0",
+        " no shutdown",
+        "interface Gi0/1",
+        " ip address 10.2.5.1 255.255.255.0",
+        " no shutdown",
+        "ip route 10.0.1.0 255.255.255.0 10.0.13.1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "at": 0,
+      "device": "pc1",
+      "do": "ping",
+      "args": {
+        "dst": "10.2.5.50",
+        "count": 1
+      }
+    }
+  ],
+  "narration": [
+    {
+      "on_reason": "RT_LPM_CHOSEN",
+      "text_key": "scn.longest-prefix.longer-wins"
+    }
+  ]
+}

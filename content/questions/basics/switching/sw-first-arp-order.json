@@ -1,0 +1,41 @@
+{
+  "id": "sw-first-arp-order",
+  "track": "basics",
+  "type": "order",
+  "objective": "basics:1.2",
+  "difficulty": 2,
+  "text_key": "q.sw-first-arp-order.text",
+  "items": [
+    {
+      "id": "a",
+      "text_key": "q.sw-first-arp-order.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.sw-first-arp-order.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.sw-first-arp-order.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.sw-first-arp-order.d"
+    },
+    {
+      "id": "e",
+      "text_key": "q.sw-first-arp-order.e"
+    }
+  ],
+  "answer": {
+    "order": [
+      "b",
+      "d",
+      "c",
+      "e",
+      "a"
+    ]
+  },
+  "explanation_key": "q.sw-first-arp-order.explanation",
+  "source": "IEEE 802.1Q, раздел 8 (процессы пересылки и обучения); трасса сценария ping-via-router"
+}

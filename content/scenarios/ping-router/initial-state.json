@@ -1,0 +1,80 @@
+{
+  "devices": {
+    "pc1": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.1.0/24",
+          "iface": "eth0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "0.0.0.0/0",
+          "iface": "eth0",
+          "source": "S",
+          "ad": 1,
+          "metric": 0,
+          "next_hop": "10.0.1.1"
+        }
+      ]
+    },
+    "sw1": {
+      "mac": []
+    },
+    "r1": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.1.0/24",
+          "iface": "Gi0/0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "10.0.1.1/32",
+          "iface": "Gi0/0",
+          "source": "L",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "10.0.2.0/24",
+          "iface": "Gi0/1",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "10.0.2.1/32",
+          "iface": "Gi0/1",
+          "source": "L",
+          "ad": 0,
+          "metric": 0
+        }
+      ]
+    },
+    "pc2": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.2.0/24",
+          "iface": "eth0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "0.0.0.0/0",
+          "iface": "eth0",
+          "source": "S",
+          "ad": 1,
+          "metric": 0,
+          "next_hop": "10.0.2.1"
+        }
+      ]
+    }
+  }
+}

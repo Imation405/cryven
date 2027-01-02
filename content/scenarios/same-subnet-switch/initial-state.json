@@ -1,0 +1,67 @@
+{
+  "devices": {
+    "pc1": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.1.0/24",
+          "iface": "eth0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "0.0.0.0/0",
+          "iface": "eth0",
+          "source": "S",
+          "ad": 1,
+          "metric": 0,
+          "next_hop": "10.0.1.1"
+        }
+      ]
+    },
+    "sw1": {
+      "mac": []
+    },
+    "pc2": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.1.0/24",
+          "iface": "eth0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "0.0.0.0/0",
+          "iface": "eth0",
+          "source": "S",
+          "ad": 1,
+          "metric": 0,
+          "next_hop": "10.0.1.1"
+        }
+      ]
+    },
+    "pc3": {
+      "arp": [],
+      "routes": [
+        {
+          "prefix": "10.0.1.0/24",
+          "iface": "eth0",
+          "source": "C",
+          "ad": 0,
+          "metric": 0
+        },
+        {
+          "prefix": "0.0.0.0/0",
+          "iface": "eth0",
+          "source": "S",
+          "ad": 1,
+          "metric": 0,
+          "next_hop": "10.0.1.1"
+        }
+      ]
+    }
+  }
+}

@@ -7,6 +7,12 @@
 /content/scenarios/ @jamoliddinrikhsiyev
 /content/labs/ @jamoliddinrikhsiyev
 /content/topologies/ @jamoliddinrikhsiyev
+/content/lessons/ @jamoliddinrikhsiyev @Imation405
+/content/questions/ @jamoliddinrikhsiyev @Imation405
+/content/cards/ @jamoliddinrikhsiyev @Imation405
+/content/tracks/ @jamoliddinrikhsiyev @Imation405
+/content/i18n/ @jamoliddinrikhsiyev @Imation405
+/content/glossary.json @jamoliddinrikhsiyev @Imation405
 /docs/api/ @jamoliddinrikhsiyev
 /docs/CONTRACTS.md @jamoliddinrikhsiyev
 /docs/TZ-A-core-server.md @jamoliddinrikhsiyev

@@ -76,6 +76,9 @@ describe("ошибки контента", () => {
     ["narration: неизвестный код", {
       "scenarios/ping-via-router/scenario.json": { ...parse("scenarios/ping-via-router/scenario.json"), narration: [{ on_reason: "NOPE", text_key: "scn.ping-via-router.why-arp" }] },
     }, /narration: неизвестный код причины NOPE/],
+    ["narration: причины нет в трассе", {
+      "scenarios/ping-via-router/scenario.json": { ...parse("scenarios/ping-via-router/scenario.json"), narration: [{ on_reason: "RT_TTL_EXPIRED", text_key: "scn.ping-via-router.why-arp" }] },
+    }, /narration: причины RT_TTL_EXPIRED нет в трассе сценария/],
     ["id сценария ≠ папка", { "scenarios/ping-via-router/meta.json": { ...parse("scenarios/ping-via-router/meta.json"), id: "other" } }, /не совпадает с именем папки/],
   ];
 

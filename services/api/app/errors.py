@@ -1,5 +1,7 @@
 """Единый формат ошибок: {"error": {"code", "message", "details?"}} (docs/CONTRACTS.md, раздел 2)."""
 
+import math
+from datetime import timedelta
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -11,9 +13,10 @@ from .schemas.common import ErrorResponse
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, details: dict[str, Any] | None = None):
+    def __init__(self, status: int, code: str, message: str, details: dict[str, Any] | None = None,
+                 headers: dict[str, str] | None = None):
         super().__init__(message)
-        self.status, self.code, self.message, self.details = status, code, message, details
+        self.status, self.code, self.message, self.details, self.headers = status, code, message, details, headers
 
 
 def body(code: str, message: str, details: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -21,6 +24,17 @@ def body(code: str, message: str, details: dict[str, Any] | None = None) -> dict
     if details is not None:
         err["details"] = details
     return {"error": err}
+
+
+def seconds(d: timedelta) -> int:
+    """Секунды ожидания для Retry-After: вверх до целого, не меньше 0."""
+    return max(0, math.ceil(d.total_seconds()))
+
+
+def too_many(code: str, message: str, wait: timedelta, status: int = 429) -> ApiError:
+    """Ошибка лимита: сколько ждать — в details.retry_after_s и в заголовке Retry-After."""
+    s = seconds(wait)
+    return ApiError(status, code, message, details={"retry_after_s": s}, headers={"Retry-After": str(s)})
 
 
 def not_implemented(task: str) -> ApiError:
@@ -48,7 +62,7 @@ def responses(*codes: int) -> dict[int | str, dict[str, Any]]:
 def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api(_: Request, e: ApiError) -> JSONResponse:
-        return JSONResponse(body(e.code, e.message, e.details), status_code=e.status)
+        return JSONResponse(body(e.code, e.message, e.details), status_code=e.status, headers=e.headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, e: RequestValidationError) -> JSONResponse:

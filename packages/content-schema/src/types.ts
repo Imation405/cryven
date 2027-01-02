@@ -105,10 +105,11 @@ export interface QuizBlock {
   questions: string[]; // 1–5 id вопросов
 }
 
-/** Навыки тренажёра подсетей (задача T1). */
+/** Навыки тренажёров: подсети IPv4 (задача T1) и IPv6 (T2). Реализация — @cryven/trainers. */
 export const TRAINER_SKILLS = [
   "bin_dec", "ipv4_network", "ipv4_broadcast", "ipv4_host_range", "ipv4_host_count",
   "mask_prefix", "wildcard", "subnet_split", "vlsm", "summarize",
+  "ipv6_compress", "ipv6_type", "ipv6_eui64", "ipv6_prefix",
 ] as const;
 export type TrainerSkill = (typeof TRAINER_SKILLS)[number];
 
