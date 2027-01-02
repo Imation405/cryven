@@ -70,6 +70,24 @@ certbot --nginx -d api.<домен>
 curl https://api.<домен>/v1/health     # {"status":"ok",…,"db":"ok"}
 ```
 
+Если на домене уже есть сайт (так на сервере с песочницей: `cryven.dejaswyf.com`), `first-launch.sh` запускают
+без домена, а в существующий `server` добавляют API по пути — все пути контракта начинаются с `/v1/`:
+
+```nginx
+location ^~ /v1/ {
+    auth_basic off;                      # если сайт под паролем — API открыт для приложений
+    access_log /var/log/nginx/cryven-api.log cryven_api;
+    client_max_body_size 1m;
+    proxy_pass http://127.0.0.1:8150;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 30s;
+}
+```
+
+`log_format cryven_api` и `include snippets/cloudflare-realip.conf;` — как в `nginx-cryven-api.conf`.
+
 Конфиг nginx подключает `snippets/cloudflare-realip.conf`: адреса Cloudflare с https://www.cloudflare.com/ips/
 и `real_ip_header CF-Connecting-IP;` (`first-launch.sh` создаёт файл, если его нет). Без этого за прокси Cloudflare все
 клиенты видны с адресов Cloudflare и упираются в общий лимит входа (`app/limits.py`). Без Cloudflare это безопасно:
