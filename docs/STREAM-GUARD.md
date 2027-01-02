@@ -6,7 +6,9 @@
 Новые, общие и нераспределённые пути по умолчанию требуют разрешения владельца.
 
 A: `packages/`, `services/api/`, `apps/admin/`, `apps/playground/`,
-`content/scenarios/`, `content/labs/`, `content/topologies/`, `docs/api/`,
+`content/scenarios/`, `content/labs/`, `content/topologies/`,
+`content/lessons/`, `content/questions/`, `content/cards/`, `content/tracks/`, `content/i18n/`, `content/glossary.json`,
+ `docs/api/`,
 `docs/CONTRACTS.md`, `docs/TZ-A-core-server.md`.
 B: `apps/mobile/`, `docs/TZ-B-app.md`.
 
