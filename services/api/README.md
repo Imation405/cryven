@@ -32,8 +32,12 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 
 Лимиты входа считаются по IP клиента (`app/limits.py`). За nginx адрес берётся из `X-Forwarded-For`: uvicorn
 доверяет этому заголовку только от адресов из `--forwarded-allow-ips` (по умолчанию `127.0.0.1,::1` — nginx на той
-же машине). В nginx нужно `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, иначе все запросы будут
-«с одного адреса» и упрутся в общий лимит. Если nginx на другой машине — добавить его адрес в `--forwarded-allow-ips`.
+же машине). В nginx нужно `proxy_set_header X-Forwarded-For $remote_addr;` (ровно адрес клиента, без цепочки от него),
+иначе все запросы будут «с одного адреса» и упрутся в общий лимит. Если nginx на другой машине — добавить его адрес
+в `--forwarded-allow-ips`. Готовый конфиг, в том числе для домена за Cloudflare, — `deploy/nginx-cryven-api.conf`.
+
+Сервер — установка, обновление (`deploy/deploy.sh`), резервные копии и восстановление, секреты, логи:
+[`deploy/README.md`](deploy/README.md).
 
 ## Команды
 
@@ -46,6 +50,8 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 | Новая миграция | `.venv/bin/alembic revision --autogenerate -m "что изменилось"` |
 | Обновить `docs/api/openapi.json` | `.venv/bin/python -m app.openapi_export` |
 | Обновить `openapi.json` и `docs/api/examples/` | `UPDATE_GOLDEN=1 .venv/bin/pytest` |
+| Копия базы | `.venv/bin/python -m app.backup create --dir <папка>` (на сервере — таймер, `deploy/README.md`) |
+| Восстановить копию в пустую базу | `.venv/bin/python -m app.backup restore <файл>.dump` |
 
 Тест `test_openapi_json_is_up_to_date` падает, если модели изменились, а `openapi.json` нет.
 Изменение API = изменение `openapi.json` в том же PR + запись в журнале `docs/CONTRACTS.md`.
@@ -69,6 +75,8 @@ app/progress.py        синхронизация: проверка и прим�
 app/gamification.py    XP, уровни, серия и заморозки (по образцу Lumo)
 app/fsrs.py            FSRS-5 — чистый модуль (перенесён из Lumo, сверен с fsrs-rs)
 app/cards.py           оценки карточек, очередь повторения, новые карточки из уроков
+app/backup.py          резервные копии: pg_dump с проверкой, хранение 14 дней, восстановление только в пустую базу
 migrations/    Alembic; URL базы только из окружения
-tests/         контракт, примеры для B, health, миграции, контент, вход, телефон, Apple/Google, лимиты, профиль, прогресс, FSRS, карточки
+deploy/        сервер: deploy.sh, службы systemd, таймер копий, nginx, пример настроек
+tests/         контракт, примеры для B, health, миграции, контент, вход, телефон, Apple/Google, лимиты, профиль, прогресс, FSRS, карточки, копии базы
 ```

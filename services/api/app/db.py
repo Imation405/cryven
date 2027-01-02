@@ -16,8 +16,9 @@ class Base(DeclarativeBase):
 
 @cache
 def engine_for(url: str) -> Engine:
-    # timezone=UTC: время из базы приходит в UTC, как обещает контракт (CONTRACTS.md, раздел 2)
-    return create_engine(url, pool_pre_ping=True, connect_args={"options": "-c timezone=UTC"})
+    # timezone=UTC: время из базы приходит в UTC, как обещает контракт (CONTRACTS.md, раздел 2).
+    # hide_parameters: в тексте ошибок SQL (он попадает в лог) нет значений — e-mail, телефонов, токенов (ТЗ 4).
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True, connect_args={"options": "-c timezone=UTC"})
 
 
 def get_session() -> Iterator[Session]:

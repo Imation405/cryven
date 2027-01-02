@@ -1,0 +1,15 @@
+# /etc/systemd/system/cryven-backup.service — ежедневная копия базы (запускает cryven-backup.timer).
+# От root: копии лежат в $CRYVEN_BACKUP_DIR (700), файлы 600; старше 14 дней удаляются после удачной копии.
+[Unit]
+Description=Cryven: резервная копия базы
+After=postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cryven/services/api
+EnvironmentFile=/etc/cryven/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/opt/cryven/services/api/.venv/bin/python -m app.backup create
