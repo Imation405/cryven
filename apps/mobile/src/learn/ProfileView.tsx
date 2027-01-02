@@ -1,10 +1,33 @@
-import { Switch, Text, View } from "react-native";
+import { useState } from "react";
+import { checkCatalog } from "./catalog";
+import { Platform, Switch, Text, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
 import { Action, Copy, Meter, Panel } from "./Controls";
 import { completedLessons, daily, missingResult, steps, xp, type Progress } from "./progress";
 import { topics, totalLessons } from "./course";
 import { quiz } from "./quizState";
+
+function CatalogCheck() {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function check() {
+    setBusy(true);
+    setMessage(t("home.apiPending"));
+    try {
+      const result = await checkCatalog(Platform.OS === "android" ? "android" : "ios");
+      setMessage(t("home.apiReady", result));
+    } catch {
+      setMessage(t("home.apiFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <>
+    <Action link label={t("home.apiCheck")} press={check} disabled={busy} />
+    {!!message && <Copy>{message}</Copy>}
+  </>;
+}
 
 export function ProfileView({ p, day, configure, about, test, developer }: {
   developer?: { enabled: boolean; error: boolean; toggle: (enabled: boolean) => void };
@@ -26,6 +49,7 @@ export function ProfileView({ p, day, configure, about, test, developer }: {
           trackColor={{ true: theme.sim.accent, false: theme.sim.track }} onValueChange={developer.toggle} />
       </View>
       <Copy muted>{t("home.developerHint")}</Copy>
+      {__DEV__ && developer.enabled && (Platform.OS === "ios" || Platform.OS === "android") && <CatalogCheck />}
       {developer.error && <View accessibilityRole="alert"><Copy>{t("home.developerError")}</Copy></View>}
     </Panel>}
     <Panel>

@@ -10,6 +10,7 @@
     "export:web": "setup-skia-web public && expo export --platform web",
     "export:ios": "expo export --platform ios --output-dir dist-ios",
     "test": "vitest run",
+    "pretypecheck": "node scripts/prepare-trainers.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

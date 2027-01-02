@@ -5,6 +5,8 @@ export const glossaryRu = {
   "glossary.empty": "Ничего не найдено",
   "glossary.clear": "Очистить поиск",
   "glossary.lesson": "Открыть урок об ARP",
+  "glossary.switching": "Коммутация",
+  "glossary.icmp": "ICMP",
   "glossary.l2": "L2",
   "glossary.ipv4": "IPv4",
   "glossary.routing": "Маршрутизация",

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import glossary from "../../../../content/glossary.json";
 import { searchTerms } from "./searchTerms";
 
 const ids = (q: string) => searchTerms(q).map(t => t.id);
@@ -12,7 +13,9 @@ describe("Офлайн-справочник", () => {
   });
 
   it("фильтрует по теме и не показывает посторонних статей", () => {
-    expect(ids("IPv4")).toEqual(["arp", "default-gateway"]);
+    const ipv4 = ids("IPv4");
+    expect(ipv4).toContain("default-gateway");
+    expect(ipv4).toEqual(glossary.terms.filter(term => term.tags.includes("ipv4")).map(term => term.id));
     expect(ids("l2 IPv4")).toEqual(["arp"]);
     expect(ids("Маршрутизация")).toEqual(ids("routing"));
     expect(ids("нет такого термина")).toEqual([]);
@@ -20,7 +23,7 @@ describe("Офлайн-справочник", () => {
 
   it("пустой поиск возвращает все статьи со ссылками только из контента", () => {
     const all = searchTerms("  ");
-    expect(all.length).toBe(4);
+    expect(all.map(term => term.id)).toEqual(glossary.terms.map(term => term.id));
     expect(all.every(term => term.title && term.definition && term.english)).toBe(true);
     expect(all.filter(t => t.hasLesson).map(t => t.id)).toEqual(["arp", "mac-address", "default-gateway"]);
   });

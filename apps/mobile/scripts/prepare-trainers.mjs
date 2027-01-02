@@ -7,16 +7,27 @@ const commit = "a90d14c8efcf01bb696239545b5483936428f06a";
 const source = "4712aeb87f09f507b64aa2445e6b795c91f5e9a5";
 const cwd = new URL("../../../", import.meta.url);
 const git = (...args) => execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
-let names;
-try {
-  names = git("ls-tree", "-r", "--name-only", source).toString().trim().split("\n");
-} catch {
-  throw new Error(`Нет исходников A1.8. Выполните git fetch --depth=1 origin ${commit} и повторите команду.`);
+// После интеграции A используем тренажёры из той же версии, что и схема контента.
+function prepare() {
+  if (existsSync(new URL("packages/trainers/src/generate.ts", cwd))) {
+    const file = new URL("../build/trainers/index.ts", import.meta.url);
+    const entry = 'export * from "../../../../packages/trainers/src/index";\n';
+    mkdirSync(new URL(".", file), { recursive: true });
+    if (!existsSync(file) || readFileSync(file, "utf8") !== entry) writeFileSync(file, entry);
+    return;
+  }
+  let names;
+  try {
+    names = git("ls-tree", "-r", "--name-only", source).toString().trim().split("\n");
+  } catch {
+    throw new Error(`Нет исходников A1.8. Выполните git fetch --depth=1 origin ${commit} и повторите команду.`);
+  }
+  for (const name of names) {
+    const file = new URL("../build/trainers/" + name, import.meta.url);
+    const data = git("show", source + ":" + name);
+    if (existsSync(file) && readFileSync(file).equals(data)) continue;
+    mkdirSync(new URL(".", file), { recursive: true });
+    writeFileSync(file, data);
+  }
 }
-for (const name of names) {
-  const file = new URL("../build/trainers/" + name, import.meta.url);
-  const data = git("show", source + ":" + name);
-  if (existsSync(file) && readFileSync(file).equals(data)) continue;
-  mkdirSync(new URL(".", file), { recursive: true });
-  writeFileSync(file, data);
-}
+prepare();
