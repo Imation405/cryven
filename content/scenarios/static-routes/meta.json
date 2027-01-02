@@ -1,0 +1,13 @@
+{
+  "id": "static-routes",
+  "title_key": "scn.static-routes.title",
+  "description_key": "scn.static-routes.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": false
+}

@@ -35,7 +35,15 @@ USER = {
     "created_at": "2026-12-18T09:30:00Z",
 }
 LESSON = load("lessons/arp-basics.json")
+TRACK = load("tracks/basics.json")
 TS = "2026-12-18T10:0{}:00+05:00"
+
+
+def lesson_summary(lesson_id: str, module: dict[str, Any]) -> dict[str, Any]:
+    """Как в GET /v1/tracks/{id}: is_free урока — своё или как у модуля."""
+    x = load(f"lessons/{lesson_id}.json")
+    return {"id": lesson_id, "title_key": x["title_key"], "est_minutes": x["est_minutes"],
+            "is_free": x.get("is_free", module["is_free"]), "objectives": x["objectives"]}
 
 
 def eid(n: int) -> str:
@@ -48,23 +56,23 @@ def ev(n: int, type_: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
     "auth-response": (AuthResponse, {
-        "tokens": {"token_type": "Bearer", "access_token": "eyJ…", "access_expires_in_s": 900,
-                   "refresh_token": "r1.…", "refresh_expires_in_s": 2592000},
+        "tokens": {"token_type": "Bearer", "access_token": "cva_Xb3…", "access_expires_in_s": 900,
+                   "refresh_token": "cvr_9kQ…", "refresh_expires_in_s": 15552000},
         "user": USER, "created": True, "merged_guest": True,
     }),
     "me": (User, USER),
     "goals": (Goals, {"goal": "ccna", "track": "basics", "exam_date": "2027-06-01", "daily_minutes": 15, "level_estimate": 35}),
     "manifest": (Manifest, {
-        "content_version": "2026-12-18.1", "published_at": "2026-12-18T08:00:00Z",
+        "content_version": "3", "published_at": "2026-12-18T08:00:00Z",
         "tracks": [{"id": "basics", "version": 1}], "lessons": [{"id": "arp-basics", "version": 1}],
         "scenarios": [{"id": "ping-via-router", "version": 1}],
         "questions": [{"id": p.stem, "version": 1} for p in sorted((CONTENT / "questions").rglob("*.json"))],
         "decks": [{"id": "basics-arp", "version": 1}], "glossary_version": 1, "i18n": {"ru": 1},
     }),
     "track-detail": (TrackDetail, {
-        "track": load("tracks/basics.json"),
-        "lessons": {"arp-basics": {"id": "arp-basics", "title_key": LESSON["title_key"], "est_minutes": LESSON["est_minutes"],
-                                   "is_free": True, "objectives": LESSON["objectives"]}},
+        "track": TRACK,
+        # Все уроки трека: test_content сверяет пример с ответом API на настоящем контенте.
+        "lessons": {lid: lesson_summary(lid, m) for m in TRACK["modules"] for lid in m["lessons"]},
         "version": 1,
     }),
     "lesson": (LessonResponse, {"lesson": LESSON, "version": 1}),
@@ -98,8 +106,8 @@ EXAMPLES: dict[str, tuple[type[BaseModel], Any]] = {
                       "message": "Тип события lab.finished неизвестен серверу"}],
         "server_time": "2026-12-18T05:09:01Z",
         "progress": {
-            "xp_total": 145, "level": 2,
-            "streak": {"current": 3, "best": 5, "last_active_date": "2026-12-18", "freezes_left": 1},
+            "xp_total": 145, "xp_today": 37, "level": 2, "next_level_at": 150,
+            "streak": {"current": 3, "best": 8, "last_active_date": "2026-12-18", "freezes_left": 1, "active_today": True},
             "lessons": {"arp-basics": {"status": "completed", "version": 1, "last_block": 11, "score_pct": 80,
                                        "updated_at": "2026-12-18T05:04:00Z"}},
             "scenarios": {"ping-via-router": {"completed": True, "views": 2}},

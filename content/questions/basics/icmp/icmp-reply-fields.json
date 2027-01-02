@@ -1,0 +1,31 @@
+{
+  "id": "icmp-reply-fields",
+  "track": "basics",
+  "type": "single",
+  "objective": "basics:2.3",
+  "difficulty": 2,
+  "text_key": "q.icmp-reply-fields.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.icmp-reply-fields.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.icmp-reply-fields.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.icmp-reply-fields.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.icmp-reply-fields.d"
+    }
+  ],
+  "answer": {
+    "option": "a"
+  },
+  "explanation_key": "q.icmp-reply-fields.explanation",
+  "source": "RFC 792 (Echo or Echo Reply Message); RFC 1122, раздел 3.2.2.6"
+}

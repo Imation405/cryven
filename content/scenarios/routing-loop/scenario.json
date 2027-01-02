@@ -1,0 +1,48 @@
+{
+  "configs": {
+    "pc1": {
+      "ip": "10.0.1.10/24",
+      "gw": "10.0.1.1"
+    },
+    "r1": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.1.1 255.255.255.0",
+        " no shutdown",
+        "interface Gi0/1",
+        " ip address 10.0.12.1 255.255.255.0",
+        " no shutdown",
+        "ip route 0.0.0.0 0.0.0.0 10.0.12.2"
+      ]
+    },
+    "r2": {
+      "cli": [
+        "interface Gi0/0",
+        " ip address 10.0.12.2 255.255.255.0",
+        " no shutdown",
+        "ip route 0.0.0.0 0.0.0.0 10.0.12.1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "at": 0,
+      "device": "pc1",
+      "do": "ping",
+      "args": {
+        "dst": "10.9.9.9",
+        "count": 1
+      }
+    }
+  ],
+  "narration": [
+    {
+      "on_reason": "RT_TTL_EXPIRED",
+      "text_key": "scn.routing-loop.ttl"
+    },
+    {
+      "on_reason": "ICMP_TIME_EXCEEDED_RECEIVED",
+      "text_key": "scn.routing-loop.loop-sign"
+    }
+  ]
+}

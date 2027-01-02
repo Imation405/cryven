@@ -3,11 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "description": "Тренажёры Cryven: генераторы задач и проверка ответов (подсети IPv4)",
   "exports": {
     ".": "./src/index.ts"
   },
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cryven/content-schema": "0.0.0"
   }
 }

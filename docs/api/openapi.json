@@ -44,7 +44,7 @@
           "вход"
         ],
         "summary": "Guest",
-        "description": "Гостевой аккаунт: можно учиться без регистрации, прогресс перенесётся при входе.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Гостевой аккаунт: можно учиться без регистрации, прогресс перенесётся при входе. Единственный ключ гостя — его refresh-токен: потерял — аккаунт не восстановить. 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`.",
         "operationId": "guest_v1_auth_guest_post",
         "requestBody": {
           "content": {
@@ -86,20 +86,8 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.5"
+        }
       }
     },
     "/v1/auth/email/register": {
@@ -108,7 +96,7 @@
           "вход"
         ],
         "summary": "Email Register",
-        "description": "Регистрация по e-mail и паролю (пароль хранится как хеш argon2). Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`).\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Регистрация по e-mail и паролю; e-mail приводится к нижнему регистру, пароль хранится хешем scrypt. 409 `email_taken` — e-mail уже зарегистрирован. 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`). Сессия гостя на этом устройстве закрывается — дальше работать с новой парой токенов. Недействительный токен в запросе — 401, а не вход без гостя: так прогресс гостя не теряется молча.",
         "operationId": "email_register_v1_auth_email_register_post",
         "requestBody": {
           "content": {
@@ -127,6 +115,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или он недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -160,25 +158,13 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       }
     },
     "/v1/auth/email/login": {
@@ -187,7 +173,7 @@
           "вход"
         ],
         "summary": "Email Login",
-        "description": "Вход по e-mail и паролю. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`).\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Вход по e-mail и паролю. 401 `invalid_credentials` — неверный e-mail или пароль (что именно — не сообщается). После 10 неверных паролей за 15 минут вход по этому e-mail временно закрыт — 429 `too_many_failed_logins` (пароль тогда не проверяется). 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`). Сессия гостя на этом устройстве закрывается — дальше работать с новой парой токенов. Недействительный токен в запросе — 401, а не вход без гостя: так прогресс гостя не теряется молча.",
         "operationId": "email_login_v1_auth_email_login_post",
         "requestBody": {
           "content": {
@@ -239,25 +225,13 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       }
     },
     "/v1/auth/phone/otp": {
@@ -266,7 +240,7 @@
           "вход"
         ],
         "summary": "Phone Otp",
-        "description": "Отправить SMS с кодом. Повторно — не раньше `retry_after_s`.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Отправить SMS с кодом входа (6 цифр). Новый код отменяет прежний. Ответ не зависит от того, есть ли аккаунт с этим номером. Лимиты на номер: следующий код — через `retry_after_s`, не больше 5 SMS в час. 429 `otp_too_soon` — код отправлен недавно, 429 `otp_send_limit` — лимит SMS исчерпан; сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. 503 `sms_unavailable` — SMS сейчас не отправить (код не потрачен, лимит номера не уменьшился); если исчерпан общий лимит SMS сервера — с `Retry-After`. 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`.",
         "operationId": "phone_otp_v1_auth_phone_otp_post",
         "requestBody": {
           "content": {
@@ -309,8 +283,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -319,9 +293,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.5"
+        }
       }
     },
     "/v1/auth/phone/verify": {
@@ -330,7 +302,7 @@
           "вход"
         ],
         "summary": "Phone Verify",
-        "description": "Проверить код из SMS и войти (аккаунт создаётся при первом входе). Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`).\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Проверить код из SMS и войти; аккаунта с этим номером нет — он создаётся (`created: true`). Код одноразовый. 401 `code_expired` — код истёк, уже использован или не запрашивался; 401 `invalid_code` — неверный код, `details.attempts_left` — сколько попыток осталось; после 5 неверных код гасится — 429 `too_many_attempts`, нужен новый код (`details.retry_after_s` — через сколько его можно запросить). 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`). Сессия гостя на этом устройстве закрывается — дальше работать с новой парой токенов. Недействительный токен в запросе — 401, а не вход без гостя: так прогресс гостя не теряется молча.",
         "operationId": "phone_verify_v1_auth_phone_verify_post",
         "requestBody": {
           "content": {
@@ -382,25 +354,13 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       }
     },
     "/v1/auth/oauth/{provider}": {
@@ -409,7 +369,7 @@
           "вход"
         ],
         "summary": "Oauth",
-        "description": "Вход через Apple или Google по ID-токену с устройства. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`).\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Вход через Apple или Google по ID-токену, полученному на устройстве; аккаунта нет — он создаётся (`created: true`). Сервер проверяет подпись (ключи провайдера), `iss`, `aud` (client id нашего приложения), срок действия и `nonce`. `nonce` — исходная случайная строка, а провайдеру при входе передаётся её SHA-256 в hex: если nonce был у провайдера, без исходной строки токен не принимается. `display_name` — имя: Apple сообщает его приложению только при первом входе; у Google имя берётся из токена. E-mail из токена не сохраняется и аккаунты по нему не связываются. 401 `invalid_id_token` — токен не прошёл проверку (причина — в `message`); 503 `oauth_unavailable` — вход через провайдера не настроен или его ключи недоступны. 429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. Если запрос пришёл с токеном гостя, способ входа привязывается к гостевому аккаунту — прогресс сохраняется. Если такой аккаунт уже есть, вход выполняется в него, а прогресс гостя переносится (`merged_guest: true`). Сессия гостя на этом устройстве закрывается — дальше работать с новой парой токенов. Недействительный токен в запросе — 401, а не вход без гостя: так прогресс гостя не теряется молча.",
         "operationId": "oauth_v1_auth_oauth__provider__post",
         "security": [
           {
@@ -472,8 +432,18 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "429": {
+            "description": "Слишком часто; см. заголовок Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -482,9 +452,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.5"
+        }
       }
     },
     "/v1/auth/refresh": {
@@ -493,7 +461,7 @@
           "вход"
         ],
         "summary": "Refresh",
-        "description": "Новая пара токенов. Refresh-токен одноразовый: повторное использование старого отзывает сессию.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Новая пара токенов; refresh-токен одноразовый. Повтор старого refresh в течение 2 минут после обновления (ответ потерялся) снова выдаёт новую пару; позже — признак кражи: сессия отзывается (401 `refresh_reused`). 401 `invalid_refresh` — токен истёк или неизвестен: нужно войти заново. Клиент обновляет токены одним запросом за раз, а не параллельно.",
         "operationId": "refresh_v1_auth_refresh_post",
         "requestBody": {
           "content": {
@@ -535,20 +503,8 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.5"
+        }
       }
     },
     "/v1/auth/logout": {
@@ -557,7 +513,7 @@
           "вход"
         ],
         "summary": "Logout",
-        "description": "Отозвать refresh-токен этого устройства.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Отозвать сессию этого устройства. Ответ 204 всегда, даже если токен уже недействителен.",
         "operationId": "logout_v1_auth_logout_post",
         "requestBody": {
           "content": {
@@ -582,20 +538,8 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.5"
+        }
       }
     },
     "/v1/me": {
@@ -604,7 +548,7 @@
           "профиль"
         ],
         "summary": "Get Me",
-        "description": "Текущий пользователь.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Текущий пользователь.",
         "operationId": "get_me_v1_me_get",
         "responses": {
           "200": {
@@ -636,32 +580,20 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       },
       "delete": {
         "tags": [
           "профиль"
         ],
         "summary": "Delete Me",
-        "description": "Удалить аккаунт и все данные пользователя (требование App Store и Google Play). Необратимо.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Удалить аккаунт (требование App Store и Google Play). Необратимо: персональные данные стираются, все сессии и способы входа удаляются.",
         "operationId": "delete_me_v1_me_delete",
         "responses": {
           "204": {
@@ -686,32 +618,20 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       },
       "patch": {
         "tags": [
           "профиль"
         ],
         "summary": "Update Me",
-        "description": "Изменить профиль: только переданные поля.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Изменить профиль: только переданные поля. `display_name` и `avatar_url` можно очистить через null; `timezone` — имя IANA (от него считаются дни серии).",
         "operationId": "update_me_v1_me_patch",
         "requestBody": {
           "content": {
@@ -753,25 +673,13 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       }
     },
     "/v1/me/goals": {
@@ -780,7 +688,7 @@
           "профиль"
         ],
         "summary": "Get Goals",
-        "description": "Цели из онбординга; 404 — онбординг не пройден.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Цели из онбординга; 404 `goals_not_set` — онбординг не пройден.",
         "operationId": "get_goals_v1_me_goals_get",
         "responses": {
           "200": {
@@ -822,32 +730,20 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       },
       "put": {
         "tags": [
           "профиль"
         ],
         "summary": "Put Goals",
-        "description": "Сохранить цели из онбординга.\n\n**Статус:** описан в контракте, реализация — A1.5; сейчас отвечает 501.",
+        "description": "Сохранить цели из онбординга (целиком).",
         "operationId": "put_goals_v1_me_goals_put",
         "requestBody": {
           "content": {
@@ -889,25 +785,13 @@
                 }
               }
             }
-          },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.5"
+        ]
       }
     },
     "/v1/content/manifest": {
@@ -916,7 +800,7 @@
           "контент"
         ],
         "summary": "Manifest",
-        "description": "Версии опубликованного контента. Клиент сверяет с кешем и докачивает изменившееся.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Версии опубликованного контента. Клиент сверяет с кешем и докачивает изменившееся.",
         "operationId": "manifest_v1_content_manifest_get",
         "responses": {
           "200": {
@@ -949,8 +833,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -964,9 +848,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.4"
+        ]
       }
     },
     "/v1/content/bundle": {
@@ -975,7 +857,7 @@
           "контент"
         ],
         "summary": "Bundle",
-        "description": "Весь опубликованный контент одним ответом — для офлайн-кеша. Тексты — отдельно, `/i18n/{locale}`.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Весь опубликованный контент одним ответом — для офлайн-кеша. Тексты — отдельно, `/i18n/{locale}`.",
         "operationId": "bundle_v1_content_bundle_get",
         "responses": {
           "200": {
@@ -1008,8 +890,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1023,9 +905,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.4"
+        ]
       }
     },
     "/v1/tracks": {
@@ -1034,7 +914,7 @@
           "контент"
         ],
         "summary": "Tracks",
-        "description": "Каталог треков.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Каталог треков.",
         "operationId": "tracks_v1_tracks_get",
         "responses": {
           "200": {
@@ -1071,8 +951,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1086,9 +966,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.4"
+        ]
       }
     },
     "/v1/tracks/{track_id}": {
@@ -1097,7 +975,7 @@
           "контент"
         ],
         "summary": "Track",
-        "description": "Трек с модулями и краткими данными уроков — для экрана «Путь».\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Трек с модулями и краткими данными уроков — для экрана «Путь».",
         "operationId": "track_v1_tracks__track_id__get",
         "security": [
           {
@@ -1163,8 +1041,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1173,9 +1051,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.4"
+        }
       }
     },
     "/v1/lessons/{lesson_id}": {
@@ -1184,7 +1060,7 @@
           "контент"
         ],
         "summary": "Lesson",
-        "description": "Опубликованная версия урока.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Опубликованная версия урока.",
         "operationId": "lesson_v1_lessons__lesson_id__get",
         "security": [
           {
@@ -1250,8 +1126,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1260,9 +1136,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.4"
+        }
       }
     },
     "/v1/scenarios/{scenario_id}": {
@@ -1271,7 +1145,7 @@
           "контент"
         ],
         "summary": "Scenario",
-        "description": "Сценарий: топология и конфигурации; трассу клиент считает сам через `simulate()`.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Сценарий: топология и конфигурации; трассу клиент считает сам через `simulate()`.",
         "operationId": "scenario_v1_scenarios__scenario_id__get",
         "security": [
           {
@@ -1337,8 +1211,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1347,9 +1221,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.4"
+        }
       }
     },
     "/v1/i18n/{locale}": {
@@ -1358,7 +1230,7 @@
           "контент"
         ],
         "summary": "I18N",
-        "description": "Тексты контента по ключам. С `since` — только изменения после этой версии.\n\n**Статус:** описан в контракте, реализация — A1.4; сейчас отвечает 501.",
+        "description": "Тексты контента по ключам. С `since` — только изменения после этой версии (если `since` больше текущей версии — все строки заново, `full: true`).",
         "operationId": "i18n_v1_i18n__locale__get",
         "security": [
           {
@@ -1431,8 +1303,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1441,9 +1313,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.4"
+        }
       }
     },
     "/v1/sync/events": {
@@ -1452,7 +1322,7 @@
           "прогресс"
         ],
         "summary": "Sync Events",
-        "description": "Пакет событий из офлайн-очереди.\n\nОфлайн-синхронизация: события из очереди клиента (ТЗ 3.18, 7.4 `learning_events`).\n\nПравила:\n- идемпотентность по `client_event_id`: повторно присланное событие попадает в `duplicates` и не применяется второй раз;\n- события применяются в порядке `client_ts`; состояние (где остановился в уроке, статус) — «последняя запись по\n  времени события», при этом завершённый урок не становится снова начатым; XP и статистика — сумма;\n- XP начисляет сервер по своим правилам, клиент его не присылает;\n- отклоняются по одному (`rejected`), не ломая пачку: неизвестный тип, время из будущего (больше чем на 5 минут\n  вперёд от `server_time`), неизвестный или неопубликованный контент, неизвестная версия.\n\n\n**Статус:** описан в контракте, реализация — A1.6; сейчас отвечает 501.",
+        "description": "Пакет событий из офлайн-очереди. Удалить из очереди: `accepted` + `duplicates` + `rejected`.\n\nОфлайн-синхронизация: события из очереди клиента (ТЗ 3.18, 7.4 `learning_events`).\n\nПравила:\n- идемпотентность по `client_event_id`: повторно присланное событие попадает в `duplicates` и не применяется второй раз;\n- события применяются в порядке `client_ts`; состояние (где остановился в уроке, статус) — «последняя запись по\n  времени события», при этом завершённый урок не становится снова начатым; XP и статистика — сумма;\n- XP начисляет сервер по своим правилам, клиент его не присылает (правила — `docs/CONTRACTS.md`, раздел 2);\n- день события (для серии и дневных лимитов XP) — дата `client_ts` в часовом поясе пользователя (`/v1/me`);\n- отклоняются по одному (`rejected`), не ломая пачку: неизвестный тип, время из будущего (больше чем на 5 минут\n  вперёд от `server_time`), неизвестный или неопубликованный контент, неизвестная версия.",
         "operationId": "sync_events_v1_sync_events_post",
         "requestBody": {
           "content": {
@@ -1495,8 +1365,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1510,9 +1380,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.6"
+        ]
       }
     },
     "/v1/progress": {
@@ -1520,9 +1388,9 @@
         "tags": [
           "прогресс"
         ],
-        "summary": "Progress",
-        "description": "Сводный прогресс: XP, уровень, серия, уроки, тренажёры, освоение программы.\n\n**Статус:** описан в контракте, реализация — A1.6; сейчас отвечает 501.",
-        "operationId": "progress_v1_progress_get",
+        "summary": "Get Progress",
+        "description": "Сводный прогресс: XP, уровень, серия, уроки, сценарии, тренажёры, освоение программы. Пропуски в серии закрываются заморозками при этом запросе, если заморозок хватает.",
+        "operationId": "get_progress_v1_progress_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1554,8 +1422,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1569,9 +1437,7 @@
           {
             "HTTPBearer": []
           }
-        ],
-        "x-status": "planned",
-        "x-task": "A1.6"
+        ]
       }
     },
     "/v1/cards/due": {
@@ -1580,7 +1446,7 @@
           "прогресс"
         ],
         "summary": "Cards Due",
-        "description": "Очередь повторения (FSRS). Оценки карточек приходят событиями `card.review` через `/sync/events`.\n\n**Статус:** описан в контракте, реализация — A1.7; сейчас отвечает 501.",
+        "description": "Очередь повторения (FSRS-5): сначала карточки, срок которых наступил (раньше срок — раньше в списке), затем новые — из пройденных уроков, не больше 20 новых в день (`new_available` — сколько ещё можно начать сегодня). Оценки приходят событиями `card.review` через `/sync/events`; «Снова» возвращает карточку через 10 минут.",
         "operationId": "cards_due_v1_cards_due_get",
         "security": [
           {
@@ -1632,8 +1498,8 @@
               }
             }
           },
-          "501": {
-            "description": "Описано в контракте, ещё не реализовано",
+          "503": {
+            "description": "Сервис временно недоступен",
             "content": {
               "application/json": {
                 "schema": {
@@ -1642,9 +1508,7 @@
               }
             }
           }
-        },
-        "x-status": "planned",
-        "x-task": "A1.7"
+        }
       }
     }
   },
@@ -1723,7 +1587,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -1858,7 +1722,10 @@
         "properties": {
           "content_version": {
             "type": "string",
-            "title": "Content Version"
+            "title": "Content Version",
+            "examples": [
+              "12"
+            ]
           },
           "tracks": {
             "items": {
@@ -2333,7 +2200,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2399,7 +2266,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -2559,9 +2426,9 @@
           "content_version": {
             "type": "string",
             "title": "Content Version",
-            "description": "Меняется при любой публикации",
+            "description": "Номер релиза контента; меняется при любом изменении, в т.ч. текстов",
             "examples": [
-              "2026-12-18.1"
+              "12"
             ]
           },
           "published_at": {
@@ -2644,20 +2511,23 @@
         "properties": {
           "id_token": {
             "type": "string",
+            "maxLength": 8192,
             "title": "Id Token",
             "description": "ID-токен от Apple или Google, полученный на устройстве"
           },
           "nonce": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
             "title": "Nonce",
-            "description": "Nonce, если использовался при входе (Apple)"
+            "description": "Исходная строка nonce, если он использовался при входе; провайдеру передаётся её SHA-256 в hex (в токене — этот хеш)"
           },
           "display_name": {
             "anyOf": [
@@ -2769,9 +2639,20 @@
             "type": "integer",
             "title": "Xp Total"
           },
+          "xp_today": {
+            "type": "integer",
+            "title": "Xp Today",
+            "description": "XP за сегодня (по часовому поясу пользователя)"
+          },
           "level": {
             "type": "integer",
-            "title": "Level"
+            "title": "Level",
+            "description": "Уровень L достигается при 25·L·(L−1) XP: 0, 50, 150, 300, 500…"
+          },
+          "next_level_at": {
+            "type": "integer",
+            "title": "Next Level At",
+            "description": "Сколько всего XP нужно для следующего уровня"
           },
           "streak": {
             "$ref": "#/components/schemas/Streak"
@@ -2834,7 +2715,9 @@
         "type": "object",
         "required": [
           "xp_total",
+          "xp_today",
           "level",
+          "next_level_at",
           "streak",
           "lessons",
           "scenarios",
@@ -2947,7 +2830,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -3109,7 +2992,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",
@@ -3134,7 +3017,8 @@
         "properties": {
           "current": {
             "type": "integer",
-            "title": "Current"
+            "title": "Current",
+            "description": "Дней подряд, включая сегодня (если сегодня уже учился) или до вчера"
           },
           "best": {
             "type": "integer",
@@ -3155,7 +3039,13 @@
           },
           "freezes_left": {
             "type": "integer",
-            "title": "Freezes Left"
+            "title": "Freezes Left",
+            "description": "Заморозки: +1 за каждые 7 дней серии, не больше 2; закрывают пропуск автоматически"
+          },
+          "active_today": {
+            "type": "boolean",
+            "title": "Active Today",
+            "description": "Сегодня уже было учебное действие (иначе серия под угрозой)"
           }
         },
         "additionalProperties": false,
@@ -3164,7 +3054,8 @@
           "current",
           "best",
           "last_active_date",
-          "freezes_left"
+          "freezes_left",
+          "active_today"
         ],
         "title": "Streak"
       },
@@ -3283,7 +3174,7 @@
             "type": "integer",
             "title": "Refresh Expires In S",
             "examples": [
-              2592000
+              15552000
             ]
           }
         },
@@ -3436,7 +3327,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Client Ts",
-            "description": "Время события на устройстве, ISO 8601 с часовым поясом"
+            "description": "Время события на устройстве, ISO 8601 с часовым поясом (без пояса — 422)"
           },
           "type": {
             "type": "string",

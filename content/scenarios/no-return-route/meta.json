@@ -1,0 +1,13 @@
+{
+  "id": "no-return-route",
+  "title_key": "scn.no-return-route.title",
+  "description_key": "scn.no-return-route.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": false
+}

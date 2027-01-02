@@ -1,0 +1,34 @@
+{
+  "id": "eth-frame-facts",
+  "track": "basics",
+  "type": "multi",
+  "objective": "basics:1.1",
+  "difficulty": 2,
+  "text_key": "q.eth-frame-facts.text",
+  "options": [
+    {
+      "id": "a",
+      "text_key": "q.eth-frame-facts.a"
+    },
+    {
+      "id": "b",
+      "text_key": "q.eth-frame-facts.b"
+    },
+    {
+      "id": "c",
+      "text_key": "q.eth-frame-facts.c"
+    },
+    {
+      "id": "d",
+      "text_key": "q.eth-frame-facts.d"
+    }
+  ],
+  "answer": {
+    "options": [
+      "a",
+      "b"
+    ]
+  },
+  "explanation_key": "q.eth-frame-facts.explanation",
+  "source": "IEEE 802.3, раздел 3 (формат кадра MAC); RFC 894"
+}

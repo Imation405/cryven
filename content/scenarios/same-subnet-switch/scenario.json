@@ -1,0 +1,41 @@
+{
+  "configs": {
+    "pc1": {
+      "ip": "10.0.1.10/24",
+      "gw": "10.0.1.1"
+    },
+    "pc2": {
+      "ip": "10.0.1.20/24",
+      "gw": "10.0.1.1"
+    },
+    "pc3": {
+      "ip": "10.0.1.30/24",
+      "gw": "10.0.1.1"
+    }
+  },
+  "actions": [
+    {
+      "at": 0,
+      "device": "pc1",
+      "do": "ping",
+      "args": {
+        "dst": "10.0.1.20",
+        "count": 1
+      }
+    }
+  ],
+  "narration": [
+    {
+      "on_reason": "ROUTE_LOCAL_SUBNET",
+      "text_key": "scn.same-subnet-switch.no-gateway"
+    },
+    {
+      "on_reason": "ARP_REQUEST_NOT_FOR_ME",
+      "text_key": "scn.same-subnet-switch.pc3-silent"
+    },
+    {
+      "on_reason": "SW_FORWARD_KNOWN_DST",
+      "text_key": "scn.same-subnet-switch.known-port"
+    }
+  ]
+}
