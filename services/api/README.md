@@ -55,7 +55,7 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 ```
 app/schemas/   модели запросов и ответов — это и есть контракт
 app/routers/   маршруты /v1/...; planned(...) помечает ещё не реализованные
-app/errors.py  единый формат ошибок {"error": {"code", "message", "details?"}}
+app/errors.py  единый формат ошибок {"error": {"code", "message", "details?"}}; сбой — 500 internal_error, в логе без значений
 app/models.py  таблицы SQLAlchemy: контент (A1.4), дальше — пользователи и прогресс
 app/content_import.py  импорт пакета контента: что видно, версии, тексты
 app/content_store.py   чтение контента для API (текущий релиз держится в памяти)
