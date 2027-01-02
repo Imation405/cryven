@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ApiError } from "../api/session";
+import { useState, useEffect } from "react";
 import { checkCatalog } from "./catalog";
 import { Platform, Switch, Text, View } from "react-native";
 import { t } from "../i18n";
@@ -11,20 +12,40 @@ import { quiz } from "./quizState";
 function CatalogCheck() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const remaining = Math.ceil((until - now) / 1000);
+  useEffect(() => {
+    if (!until) return;
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= until) setUntil(0);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [until]);
   async function check() {
     setBusy(true);
     setMessage(t("home.apiPending"));
     try {
       const result = await checkCatalog(Platform.OS === "android" ? "android" : "ios");
       setMessage(t("home.apiReady", result));
-    } catch {
-      setMessage(t("home.apiFailed"));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429 && error.retryAfter) {
+        const current = Date.now();
+        setNow(current);
+        setUntil(current + error.retryAfter * 1000);
+        setMessage("");
+      } else {
+        setMessage(t(error instanceof ApiError && error.status === 503 ? "home.apiUnavailable" : "home.apiFailed"));
+      }
     } finally {
       setBusy(false);
     }
   }
   return <>
-    <Action link label={t("home.apiCheck")} press={check} disabled={busy} />
+    <Action link label={t("home.apiCheck")} press={check} disabled={busy || remaining > 0} />
+    {remaining > 0 && <Copy>{t("home.apiWait", { seconds: remaining })}</Copy>}
     {!!message && <Copy>{message}</Copy>}
   </>;
 }
