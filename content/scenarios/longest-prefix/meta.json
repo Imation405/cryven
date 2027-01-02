@@ -1,0 +1,13 @@
+{
+  "id": "longest-prefix",
+  "title_key": "scn.longest-prefix.title",
+  "description_key": "scn.longest-prefix.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": false
+}

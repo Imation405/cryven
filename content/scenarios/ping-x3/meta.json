@@ -1,0 +1,13 @@
+{
+  "id": "ping-x3",
+  "title_key": "scn.ping-x3.title",
+  "description_key": "scn.ping-x3.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": true
+}

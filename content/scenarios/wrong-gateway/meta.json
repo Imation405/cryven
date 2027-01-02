@@ -1,0 +1,13 @@
+{
+  "id": "wrong-gateway",
+  "title_key": "scn.wrong-gateway.title",
+  "description_key": "scn.wrong-gateway.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": false
+}

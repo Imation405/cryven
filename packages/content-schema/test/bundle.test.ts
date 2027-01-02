@@ -26,9 +26,8 @@ describe("buildBundle", () => {
   });
 
   it("сценарий — meta, топология и конфигурации, без трассы", () => {
-    const [s] = bundleOf(files).scenarios;
+    const s = bundleOf(files).scenarios.find((x) => x.meta.id === "ping-via-router");
     expect(Object.keys(s!)).toEqual(["meta", "topology", "scenario"]);
-    expect(s!.meta.id).toBe("ping-via-router");
     expect(s!.topology).toEqual(JSON.parse(files["scenarios/ping-via-router/topology.json"]!));
   });
 

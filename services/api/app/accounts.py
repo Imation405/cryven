@@ -6,7 +6,7 @@ from fastapi import Depends
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session
 
-from . import security
+from . import phone_otp, security
 from .db import get_session
 from .errors import ApiError
 from .models import (
@@ -120,6 +120,8 @@ def delete_account(db: Session, user: UserAccount) -> None:
     """Персональные данные стираются, все данные пользователя (вход, цели, прогресс) удаляются; остаётся пустая строка users."""
     for model in USER_DATA:
         db.execute(delete(model).where(model.user_id == user.id))
+    if user.phone is not None:
+        phone_otp.forget(db, user.phone)
     user.display_name = user.email = user.phone = user.password_hash = user.avatar_url = None
     user.deleted_at = security.now()
 

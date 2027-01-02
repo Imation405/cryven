@@ -1,0 +1,307 @@
+[
+  {
+    "seq": 0,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_START",
+      "params": {
+        "device": "PC1",
+        "dst": "10.0.1.99",
+        "count": 1
+      }
+    }
+  },
+  {
+    "seq": 1,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ROUTE_LOCAL_SUBNET",
+      "params": {
+        "dst": "10.0.1.99",
+        "subnet": "10.0.1.0/24"
+      }
+    }
+  },
+  {
+    "seq": 2,
+    "t_us": 0,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_CACHE_MISS",
+      "params": {
+        "ip": "10.0.1.99"
+      }
+    }
+  },
+  {
+    "seq": 3,
+    "t_us": 0,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 1,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.1.99",
+        "sender_ip": "10.0.1.10"
+      }
+    }
+  },
+  {
+    "seq": 4,
+    "t_us": 100,
+    "device": "sw1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 1,
+    "reason": {
+      "code": "SW_MAC_LEARNED",
+      "params": {
+        "mac": "00:50:79:66:68:01",
+        "port": "Gi0/1",
+        "vlan": 1
+      }
+    },
+    "table_changes": [
+      {
+        "table": "mac",
+        "op": "add",
+        "row": {
+          "vlan": 1,
+          "mac": "00:50:79:66:68:01",
+          "port": "Gi0/1"
+        }
+      }
+    ]
+  },
+  {
+    "seq": 5,
+    "t_us": 110,
+    "device": "sw1",
+    "iface": "Gi0/2",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 2,
+    "reason": {
+      "code": "SW_FLOOD_BROADCAST",
+      "params": {
+        "vlan": 1,
+        "out": [
+          "Gi0/2"
+        ]
+      }
+    }
+  },
+  {
+    "seq": 6,
+    "t_us": 210,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 2,
+    "reason": {
+      "code": "ARP_REQUEST_NOT_FOR_ME",
+      "params": {
+        "target_ip": "10.0.1.99"
+      }
+    }
+  },
+  {
+    "seq": 7,
+    "t_us": 1000000,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 3,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.1.99",
+        "sender_ip": "10.0.1.10"
+      }
+    }
+  },
+  {
+    "seq": 8,
+    "t_us": 1000100,
+    "device": "sw1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 3,
+    "reason": {
+      "code": "SW_MAC_REFRESHED",
+      "params": {
+        "mac": "00:50:79:66:68:01",
+        "port": "Gi0/1",
+        "vlan": 1
+      }
+    }
+  },
+  {
+    "seq": 9,
+    "t_us": 1000110,
+    "device": "sw1",
+    "iface": "Gi0/2",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 4,
+    "reason": {
+      "code": "SW_FLOOD_BROADCAST",
+      "params": {
+        "vlan": 1,
+        "out": [
+          "Gi0/2"
+        ]
+      }
+    }
+  },
+  {
+    "seq": 10,
+    "t_us": 1000210,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 4,
+    "reason": {
+      "code": "ARP_REQUEST_NOT_FOR_ME",
+      "params": {
+        "target_ip": "10.0.1.99"
+      }
+    }
+  },
+  {
+    "seq": 11,
+    "t_us": 2000000,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "PING_TIMEOUT",
+      "params": {
+        "dst": "10.0.1.99",
+        "seq": 1
+      }
+    }
+  },
+  {
+    "seq": 12,
+    "t_us": 2000000,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "action",
+    "reason": {
+      "code": "PING_DONE",
+      "params": {
+        "sent": 1,
+        "received": 0
+      }
+    }
+  },
+  {
+    "seq": 13,
+    "t_us": 2000000,
+    "device": "pc1",
+    "iface": "eth0",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 5,
+    "reason": {
+      "code": "ARP_REQUEST_SENT",
+      "params": {
+        "target_ip": "10.0.1.99",
+        "sender_ip": "10.0.1.10"
+      }
+    }
+  },
+  {
+    "seq": 14,
+    "t_us": 2000100,
+    "device": "sw1",
+    "iface": "Gi0/1",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 5,
+    "reason": {
+      "code": "SW_MAC_REFRESHED",
+      "params": {
+        "mac": "00:50:79:66:68:01",
+        "port": "Gi0/1",
+        "vlan": 1
+      }
+    }
+  },
+  {
+    "seq": 15,
+    "t_us": 2000110,
+    "device": "sw1",
+    "iface": "Gi0/2",
+    "dir": "out",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 6,
+    "reason": {
+      "code": "SW_FLOOD_BROADCAST",
+      "params": {
+        "vlan": 1,
+        "out": [
+          "Gi0/2"
+        ]
+      }
+    }
+  },
+  {
+    "seq": 16,
+    "t_us": 2000210,
+    "device": "r1",
+    "iface": "Gi0/0",
+    "dir": "in",
+    "kind": "frame",
+    "bytes": "ffffffffffff005079666801080600010800060400010050796668010a00010a0000000000000a000163",
+    "tx_id": 6,
+    "reason": {
+      "code": "ARP_REQUEST_NOT_FOR_ME",
+      "params": {
+        "target_ip": "10.0.1.99"
+      }
+    }
+  },
+  {
+    "seq": 17,
+    "t_us": 3000000,
+    "device": "pc1",
+    "dir": "internal",
+    "kind": "decision",
+    "reason": {
+      "code": "ARP_NO_REPLY",
+      "params": {
+        "ip": "10.0.1.99",
+        "tries": 3
+      }
+    }
+  }
+]

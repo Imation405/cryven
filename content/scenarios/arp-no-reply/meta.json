@@ -1,0 +1,13 @@
+{
+  "id": "arp-no-reply",
+  "title_key": "scn.arp-no-reply.title",
+  "description_key": "scn.arp-no-reply.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": true
+}

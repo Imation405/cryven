@@ -1,0 +1,13 @@
+{
+  "id": "same-subnet-switch",
+  "title_key": "scn.same-subnet-switch.title",
+  "description_key": "scn.same-subnet-switch.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": true
+}

@@ -1,0 +1,13 @@
+{
+  "id": "gateway-shutdown",
+  "title_key": "scn.gateway-shutdown.title",
+  "description_key": "scn.gateway-shutdown.description",
+  "protocols": [
+    "ethernet",
+    "arp",
+    "ipv4",
+    "icmp"
+  ],
+  "kind": "watch",
+  "is_free": false
+}

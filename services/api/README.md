@@ -3,8 +3,8 @@
 FastAPI + PostgreSQL + Alembic. Контракт REST v1 описан моделями в `app/schemas/`, а `docs/api/openapi.json`
 генерируется из кода. Правила API — `docs/CONTRACTS.md`, раздел 2.
 
-Работают `GET /v1/health`, методы контента (A1.4), вход гостя и по e-mail, токены и профиль (A1.5), синхронизация событий и прогресс (A1.6), карточки FSRS (A1.7). Остальные методы описаны в контракте и отвечают 501
-(`x-status: planned`, в `x-task` — задача из `docs/TZ-A-core-server.md`, которая их реализует).
+Работают `GET /v1/health`, методы контента (A1.4), вход гостя и по e-mail, токены и профиль (A1.5), вход по телефону (A1.12), через Apple и Google (A1.13), синхронизация событий и прогресс (A1.6), карточки FSRS (A1.7). Реализованы все методы контракта. Метод, который
+описан раньше реализации, помечается `x-status: planned` (в `x-task` — задача из `docs/TZ-A-core-server.md`) и отвечает 501.
 
 ## Установка
 
@@ -22,6 +22,18 @@ python3 -m venv .venv
 export CRYVEN_DATABASE_URL='postgresql+psycopg://USER@/cryven_dev?host=/var/run/postgresql'
 export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/var/run/postgresql'
 ```
+
+Вход по телефону в разработке — `export CRYVEN_SMS_PROVIDER=stub`: SMS никуда не уходит, код виден в логе uvicorn.
+Без этой переменной `POST /v1/auth/phone/otp` отвечает 503. Настоящего провайдера пока нет; на боевом сервере
+заглушку не включать.
+
+Вход через Apple и Google — `CRYVEN_APPLE_CLIENT_IDS` и `CRYVEN_GOOGLE_CLIENT_IDS` (наши client id через запятую,
+см. `.env.example`); без них `POST /v1/auth/oauth/{provider}` отвечает 503. Ключи провайдеров сервер загружает сам.
+
+Лимиты входа считаются по IP клиента (`app/limits.py`). За nginx адрес берётся из `X-Forwarded-For`: uvicorn
+доверяет этому заголовку только от адресов из `--forwarded-allow-ips` (по умолчанию `127.0.0.1,::1` — nginx на той
+же машине). В nginx нужно `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, иначе все запросы будут
+«с одного адреса» и упрутся в общий лимит. Если nginx на другой машине — добавить его адрес в `--forwarded-allow-ips`.
 
 ## Команды
 
@@ -49,10 +61,14 @@ app/content_import.py  импорт пакета контента: что вид
 app/content_store.py   чтение контента для API (текущий релиз держится в памяти)
 app/security.py        пароли (scrypt) и токены — только стандартная библиотека
 app/accounts.py        проверка токена, сессии, перенос гостя, удаление аккаунта
+app/phone_otp.py       коды входа по SMS: выдача, лимиты отправок и попыток, проверка
+app/sms.py             провайдер SMS за интерфейсом; заглушка stub — для разработки (CRYVEN_SMS_PROVIDER)
+app/oidc.py            проверка ID-токенов Apple и Google: RS256, JWKS с кешем, iss/aud/сроки/nonce
+app/limits.py          лимиты запросов: по IP на вход, по e-mail на неверные пароли, общий на SMS
 app/progress.py        синхронизация: проверка и применение событий, сводка прогресса
 app/gamification.py    XP, уровни, серия и заморозки (по образцу Lumo)
 app/fsrs.py            FSRS-5 — чистый модуль (перенесён из Lumo, сверен с fsrs-rs)
 app/cards.py           оценки карточек, очередь повторения, новые карточки из уроков
 migrations/    Alembic; URL базы только из окружения
-tests/         контракт, примеры для B, health, миграции, контент, вход, профиль, прогресс, FSRS, карточки
+tests/         контракт, примеры для B, health, миграции, контент, вход, телефон, Apple/Google, лимиты, профиль, прогресс, FSRS, карточки
 ```
