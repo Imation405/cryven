@@ -131,6 +131,7 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
 Версия контракта — `1.0.0-draft.1` (поле `info.version`). Пока стоит `draft`, A может менять API без обратной
 совместимости, но каждое изменение — в журнале ниже.
 
+- Инструкция с проверенными примерами запросов — `docs/api/README.md`.
 - Описание — `docs/api/openapi.json`: генерируется из моделей FastAPI (`services/api/app/schemas/`) и коммитится
   потоком A в том же PR, что меняет API; тест не даёт закоммитить устаревший файл.
 - B генерирует из него клиент (инструмент — на выбор B). Примеры запросов и ответов — `docs/api/examples/*.json`,
