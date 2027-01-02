@@ -153,6 +153,12 @@ const fx = fixtures.pingViaRouter();       // Result<{ topology, scenario, simul
     (429 `otp_too_soon`, `otp_send_limit`); 5 неверных вводов гасят код (401 `invalid_code` с
     `details.attempts_left`, на пятом — 429 `too_many_attempts`). У всех 429 входа — `details.retry_after_s` и заголовок
     `Retry-After`: через сколько можно запросить код. 503 `sms_unavailable` — SMS не отправить, лимит не тратится.
+  - Лимиты входа (A1.14). По IP (IPv6 — по /64, за одним адресом бывает много людей — CGNAT, учебные центры):
+    гость — 60 в час, регистрация по e-mail — 30 в час, вход по e-mail, проверка SMS-кода и Apple/Google — по 60
+    за 15 минут, запрос SMS-кода — 20 в час; превышение — 429 `rate_limited`. Неверные пароли — 10 за 15 минут на
+    e-mail, потом вход по нему закрыт до конца окна (429 `too_many_failed_logins`, пароль не проверяется). Общий
+    лимит SMS сервера исчерпан — 503 `sms_unavailable` с `Retry-After`. У всех 429 — `details.retry_after_s`
+    и `Retry-After`: повторить не раньше. Числа могут меняться без новой версии контракта — клиент опирается на коды.
   - Вход через Apple и Google: `POST /v1/auth/oauth/{apple|google}` с ID-токеном, полученным на устройстве.
     Сервер проверяет подпись по ключам провайдера, `iss`, `aud` (client id приложения), срок и `nonce`.
     `nonce` — случайная строка, созданная приложением: провайдеру передаётся её SHA-256 в hex (для Apple в
@@ -355,6 +361,7 @@ ff00::/8, `::1`, `::`; варианты в `options` всегда в этом п
 
 | Версия | Дата | Что |
 |---|---|---|
+| REST 1.0.0-draft.1 | 2027-01-02 | A1.14: лимиты входа — 429 `rate_limited` (по IP) у всех методов входа, у `/oauth/{provider}` добавлен ответ 429; 429 `too_many_failed_logins` у входа по e-mail; 503 `sms_unavailable` с `Retry-After` при общем лимите SMS. Правила — раздел 2 |
 | REST 1.0.0-draft.1 | 2026-12-30 | A1.13: вход через Apple и Google реализован (`/v1/auth/oauth/{provider}`); `nonce` — исходная строка, у провайдера — её SHA-256 (hex); у `id_token` предел 8192 символа, у `nonce` — 1–256; вместо 501 — 503 `oauth_unavailable`. Методов `x-status: planned` больше нет |
 | REST 1.0.0-draft.1 | 2026-12-30 | A1.12: вход по телефону реализован (`/v1/auth/phone/otp`, `/v1/auth/phone/verify`): код 6 цифр, 5 минут; лимиты и коды ошибок — раздел 2; у `otp` вместо 501 — 503 `sms_unavailable` |
 | v0 | 2026-12-17 | Черновик: netsim API этапа 0, правила REST и контента |

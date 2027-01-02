@@ -8,11 +8,11 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import oidc, security
+from .. import limits, oidc, security
 from .. import phone_otp as otp
 from ..accounts import Auth, absorb_guest, open_session, optional_auth, refresh_session, revoke_by_refresh, unauthorized, user_out
 from ..db import get_session
-from ..errors import ApiError, responses
+from ..errors import ApiError, responses, too_many
 from ..models import AuthIdentity, UserAccount
 from ..schemas.auth import (
     AuthResponse, DeviceInfo, EmailLoginRequest, EmailRegisterRequest, GuestRequest, LogoutRequest, OAuthRequest,
@@ -28,6 +28,12 @@ UPGRADE = (
     "Сессия гостя на этом устройстве закрывается — дальше работать с новой парой токенов. "
     "Недействительный токен в запросе — 401, а не вход без гостя: так прогресс гостя не теряется молча."
 )
+RATE = ("429 `rate_limited` — слишком много запросов с этого адреса (лимиты — docs/CONTRACTS.md, раздел 2); "
+        "сколько ждать — `details.retry_after_s` и заголовок `Retry-After`.")
+
+
+def _limit(name: str) -> list[Any]:
+    return [Depends(limits.per_ip(name))]
 
 
 def _guest(auth: Auth | None) -> Auth | None:
@@ -70,9 +76,9 @@ def _identity_login(db: Session, provider: str, subject: str, auth: Auth | None,
     return _respond(db, user, open_session(db, user, device), created=g is None, merged=False)
 
 
-@router.post("/guest", status_code=201, response_model=AuthResponse, responses=responses(429),
+@router.post("/guest", status_code=201, response_model=AuthResponse, responses=responses(429), dependencies=_limit("guest"),
              description="Гостевой аккаунт: можно учиться без регистрации, прогресс перенесётся при входе. "
-             "Единственный ключ гостя — его refresh-токен: потерял — аккаунт не восстановить.")
+             f"Единственный ключ гостя — его refresh-токен: потерял — аккаунт не восстановить. {RATE}")
 def guest(req: GuestRequest, db: Session = Depends(get_session)) -> AuthResponse:
     user = UserAccount(is_guest=True)
     db.add(user)
@@ -81,8 +87,9 @@ def guest(req: GuestRequest, db: Session = Depends(get_session)) -> AuthResponse
 
 
 @router.post("/email/register", status_code=201, response_model=AuthResponse, responses=responses(401, 409, 429),
+             dependencies=_limit("email_register"),
              description=f"Регистрация по e-mail и паролю; e-mail приводится к нижнему регистру, пароль хранится хешем scrypt. "
-             f"409 `email_taken` — e-mail уже зарегистрирован. {UPGRADE}")
+             f"409 `email_taken` — e-mail уже зарегистрирован. {RATE} {UPGRADE}")
 def email_register(req: EmailRegisterRequest, auth: Auth | None = Depends(optional_auth), db: Session = Depends(get_session)) -> AuthResponse:
     email = req.email.strip().lower()
     taken = ApiError(409, "email_taken", "Этот e-mail уже зарегистрирован — войдите по нему")
@@ -108,13 +115,20 @@ def email_register(req: EmailRegisterRequest, auth: Auth | None = Depends(option
         raise taken from None
 
 
-@router.post("/email/login", response_model=AuthResponse, responses=responses(401, 429),
-             description=f"Вход по e-mail и паролю. 401 `invalid_credentials` — неверный e-mail или пароль (что именно — не сообщается). {UPGRADE}")
+@router.post("/email/login", response_model=AuthResponse, responses=responses(401, 429), dependencies=_limit("email_login"),
+             description="Вход по e-mail и паролю. 401 `invalid_credentials` — неверный e-mail или пароль (что именно — не сообщается). "
+             f"После {limits.RULES['email_login_failures'].limit} неверных паролей за "
+             f"{int(limits.RULES['email_login_failures'].window.total_seconds() // 60)} минут вход по этому e-mail временно закрыт — "
+             f"429 `too_many_failed_logins` (пароль тогда не проверяется). {RATE} {UPGRADE}")
 def email_login(req: EmailLoginRequest, auth: Auth | None = Depends(optional_auth), db: Session = Depends(get_session)) -> AuthResponse:
     email = req.email.strip().lower()
+    wait = limits.blocked("email_login_failures", email)
+    if wait is not None:
+        raise too_many("too_many_failed_logins", "Слишком много неверных паролей для этого e-mail — попробуйте позже", wait)
     ident = db.scalar(select(AuthIdentity).where(AuthIdentity.provider == "email", AuthIdentity.subject == email))
     user = db.get(UserAccount, ident.user_id) if ident is not None else None
     if not security.verify_password(req.password, user.password_hash if user else None) or user is None:
+        limits.hit("email_login_failures", email)  # своя транзакция: откат запроса счётчик не отменит
         raise unauthorized("invalid_credentials", "Неверный e-mail или пароль")
     if user.password_hash is not None and security.needs_rehash(user.password_hash):
         user.password_hash = security.hash_password(req.password)
@@ -126,22 +140,24 @@ def email_login(req: EmailLoginRequest, auth: Auth | None = Depends(optional_aut
 
 
 @router.post("/phone/otp", status_code=202, response_model=PhoneOtpResponse, responses=responses(429, 503),
+             dependencies=_limit("phone_otp"),
              description=f"Отправить SMS с кодом входа ({otp.CODE_DIGITS} цифр). Новый код отменяет прежний. "
              "Ответ не зависит от того, есть ли аккаунт с этим номером. Лимиты на номер: следующий код — через `retry_after_s`, "
              f"не больше {otp.MAX_SENDS} SMS в час. 429 `otp_too_soon` — код отправлен недавно, 429 `otp_send_limit` — "
              "лимит SMS исчерпан; сколько ждать — `details.retry_after_s` и заголовок `Retry-After`. "
-             "503 `sms_unavailable` — SMS сейчас не отправить (код не потрачен, лимит не уменьшился).")
+             "503 `sms_unavailable` — SMS сейчас не отправить (код не потрачен, лимит номера не уменьшился); если исчерпан "
+             f"общий лимит SMS сервера — с `Retry-After`. {RATE}")
 def phone_otp(req: PhoneOtpRequest, sms: SmsSender = Depends(get_sms), db: Session = Depends(get_session)) -> PhoneOtpResponse:
     expires, retry = otp.send_code(db, req.phone, sms)
     return PhoneOtpResponse(expires_in_s=expires, retry_after_s=retry)
 
 
-@router.post("/phone/verify", response_model=AuthResponse, responses=responses(401, 429),
+@router.post("/phone/verify", response_model=AuthResponse, responses=responses(401, 429), dependencies=_limit("phone_verify"),
              description="Проверить код из SMS и войти; аккаунта с этим номером нет — он создаётся (`created: true`). "
              "Код одноразовый. 401 `code_expired` — код истёк, уже использован или не запрашивался; 401 `invalid_code` — "
              f"неверный код, `details.attempts_left` — сколько попыток осталось; после {otp.MAX_ATTEMPTS} неверных код "
              "гасится — 429 `too_many_attempts`, нужен новый код (`details.retry_after_s` — через сколько его можно запросить). "
-             f"{UPGRADE}")
+             f"{RATE} {UPGRADE}")
 def phone_verify(req: PhoneVerifyRequest, auth: Auth | None = Depends(optional_auth), db: Session = Depends(get_session)) -> AuthResponse:
     # Строка кода остаётся заблокированной до коммита: второй вход по тому же коду ждёт и получает code_expired.
     otp.check_code(db, req.phone, req.code)
@@ -155,14 +171,14 @@ def _token_name(claims: dict[str, Any]) -> str | None:
     return name.strip()[:80] or None
 
 
-@router.post("/oauth/{provider}", response_model=AuthResponse, responses=responses(401, 503),
+@router.post("/oauth/{provider}", response_model=AuthResponse, responses=responses(401, 429, 503), dependencies=_limit("oauth"),
              description="Вход через Apple или Google по ID-токену, полученному на устройстве; аккаунта нет — он создаётся "
              "(`created: true`). Сервер проверяет подпись (ключи провайдера), `iss`, `aud` (client id нашего приложения), "
              "срок действия и `nonce`. `nonce` — исходная случайная строка, а провайдеру при входе передаётся её SHA-256 в hex: "
              "если nonce был у провайдера, без исходной строки токен не принимается. `display_name` — имя: Apple сообщает "
              "его приложению только при первом входе; у Google имя берётся из токена. E-mail из токена не сохраняется "
              "и аккаунты по нему не связываются. 401 `invalid_id_token` — токен не прошёл проверку (причина — в `message`); "
-             f"503 `oauth_unavailable` — вход через провайдера не настроен или его ключи недоступны. {UPGRADE}")
+             f"503 `oauth_unavailable` — вход через провайдера не настроен или его ключи недоступны. {RATE} {UPGRADE}")
 def oauth(provider: Literal["apple", "google"], req: OAuthRequest, auth: Auth | None = Depends(optional_auth),
           db: Session = Depends(get_session)) -> AuthResponse:
     claims = oidc.verify(provider, req.id_token, req.nonce)

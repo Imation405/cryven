@@ -40,7 +40,8 @@ class StubSms:
     def send(self, phone: str, text: str) -> None:
         STUB_OUTBOX.append(Sms(phone, text))
         del STUB_OUTBOX[:-_OUTBOX_KEEP]
-        log.warning("SMS-заглушка, никуда не отправлено: %s ← %s", phone, text)
+        # номер в логе — только последние цифры (ТЗ 4: логи без персональных данных)
+        log.warning("SMS-заглушка, никуда не отправлено: …%s ← %s", phone[-2:], text)
 
 
 def unavailable(message: str) -> ApiError:

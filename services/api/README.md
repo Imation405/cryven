@@ -30,6 +30,11 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 Вход через Apple и Google — `CRYVEN_APPLE_CLIENT_IDS` и `CRYVEN_GOOGLE_CLIENT_IDS` (наши client id через запятую,
 см. `.env.example`); без них `POST /v1/auth/oauth/{provider}` отвечает 503. Ключи провайдеров сервер загружает сам.
 
+Лимиты входа считаются по IP клиента (`app/limits.py`). За nginx адрес берётся из `X-Forwarded-For`: uvicorn
+доверяет этому заголовку только от адресов из `--forwarded-allow-ips` (по умолчанию `127.0.0.1,::1` — nginx на той
+же машине). В nginx нужно `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, иначе все запросы будут
+«с одного адреса» и упрутся в общий лимит. Если nginx на другой машине — добавить его адрес в `--forwarded-allow-ips`.
+
 ## Команды
 
 | Что | Команда |
@@ -59,10 +64,11 @@ app/accounts.py        проверка токена, сессии, перено
 app/phone_otp.py       коды входа по SMS: выдача, лимиты отправок и попыток, проверка
 app/sms.py             провайдер SMS за интерфейсом; заглушка stub — для разработки (CRYVEN_SMS_PROVIDER)
 app/oidc.py            проверка ID-токенов Apple и Google: RS256, JWKS с кешем, iss/aud/сроки/nonce
+app/limits.py          лимиты запросов: по IP на вход, по e-mail на неверные пароли, общий на SMS
 app/progress.py        синхронизация: проверка и применение событий, сводка прогресса
 app/gamification.py    XP, уровни, серия и заморозки (по образцу Lumo)
 app/fsrs.py            FSRS-5 — чистый модуль (перенесён из Lumo, сверен с fsrs-rs)
 app/cards.py           оценки карточек, очередь повторения, новые карточки из уроков
 migrations/    Alembic; URL базы только из окружения
-tests/         контракт, примеры для B, health, миграции, контент, вход, телефон, Apple/Google, профиль, прогресс, FSRS, карточки
+tests/         контракт, примеры для B, health, миграции, контент, вход, телефон, Apple/Google, лимиты, профиль, прогресс, FSRS, карточки
 ```
