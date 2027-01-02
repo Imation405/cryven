@@ -12,8 +12,9 @@
 | Бэкенд FastAPI + PostgreSQL + Alembic | `services/api` | 7, 8, серверные части 3.1–3.19 |
 | Веб-админка | `apps/admin` | 3.19 |
 | Сценарии, лабы, топологии с золотыми трассами | `content/scenarios`, `content/labs`, `content/topologies` | 3.5, 3.8 |
+| Учебный контент: уроки, вопросы, карточки, треки, глоссарий, переводы (B проверяет и принимает в PR) | `content/lessons`, `content/questions`, `content/cards`, `content/tracks`, `content/i18n`, `content/glossary.json` | 3.3, 3.11–3.13, 6.5 |
 | Контракты для потока B | `docs/CONTRACTS.md`, `docs/api/` | — |
-| Каркас монорепозитория | корень | 5 |
+| Каркас монорепозитория | корень — общие файлы: меняются только отдельным PR `[shared]` (`docs/SPLIT.md`) | 5 |
 
 **Не делает:** экраны приложения, анимацию, вёрстку, клиентский офлайн-кеш — это поток B.
 
