@@ -9,10 +9,12 @@ OWNER = "imation405"
 STREAMS = {"jamoliddinrikhsiyev": "a", OWNER: "b"}
 PREFIXES = {
     "a": ("packages/", "services/api/", "apps/admin/", "apps/playground/",
-          "content/scenarios/", "content/labs/", "content/topologies/", "docs/api/"),
+          "content/scenarios/", "content/labs/", "content/topologies/", "docs/api/",
+          "content/lessons/", "content/questions/", "content/cards/",
+          "content/tracks/", "content/i18n/"),
     "b": ("apps/mobile/",),
 }
-EXACT = {"a": {"docs/CONTRACTS.md", "docs/TZ-A-core-server.md"},
+EXACT = {"a": {"content/glossary.json", "docs/CONTRACTS.md", "docs/TZ-A-core-server.md"},
          "b": {"docs/TZ-B-app.md"}}
 CONTEXT = "Cryven / stream boundaries"
 
