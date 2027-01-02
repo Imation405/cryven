@@ -4,14 +4,15 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint, Uuid, false, func
+from sqlalchemy import BigInteger, Date, DateTime, Float, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint, Uuid, false, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
 __all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "UserGoals",
-           "LearningEvent", "LessonProgress", "ScenarioView", "QuizAnswer", "TrainerSession", "XpEvent", "UserStreak", "StreakFreeze"]
+           "LearningEvent", "LessonProgress", "ScenarioView", "QuizAnswer", "TrainerSession", "XpEvent", "UserStreak", "StreakFreeze",
+           "CardProgress", "CardReview"]
 
 
 class ContentRelease(Base):
@@ -205,3 +206,36 @@ class StreakFreeze(Base):
     __tablename__ = "streak_freezes"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
+
+
+# ---------- Карточки FSRS (A1.7, ТЗ 3.11, 7.4) ----------
+
+
+class CardProgress(Base):
+    """Текущее состояние карточки — результат применения всех её оценок по порядку (card_reviews)."""
+
+    __tablename__ = "card_progress"
+    __table_args__ = (Index("ix_card_progress_user_due", "user_id", "due_at"),)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    card: Mapped[str] = mapped_column(String(80), primary_key=True)
+    state: Mapped[str] = mapped_column(String(10))  # new | learning | review | relearning
+    stability: Mapped[float | None] = mapped_column(Float)
+    difficulty: Mapped[float | None] = mapped_column(Float)
+    reps: Mapped[int] = mapped_column(Integer)
+    lapses: Mapped[int] = mapped_column(Integer)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_review_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_review_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), comment="Для лимита новых карточек в день")
+
+
+class CardReview(Base):
+    __tablename__ = "card_reviews"
+    __table_args__ = (Index("ix_card_reviews_user_card", "user_id", "card", "reviewed_at"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    card: Mapped[str] = mapped_column(String(80))
+    client_event_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    rating: Mapped[int] = mapped_column(SmallInteger)
+    elapsed_days: Mapped[int] = mapped_column(Integer)
+    scheduled_days: Mapped[int] = mapped_column(Integer)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

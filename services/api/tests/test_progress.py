@@ -77,8 +77,8 @@ def test_sync_applies_every_event_type(user: TestClient) -> None:
     r = sync(user, *batch)
     assert (len(r["accepted"]), r["duplicates"], r["rejected"]) == (7, [], [])
     p = r["progress"]
-    assert p["xp_total"] == 18 + 5 + 1 + 5  # урок 10+80/10, сценарий, ответ в тесте (в уроке — 0), тренажёр
-    assert (p["xp_today"], p["level"], p["next_level_at"]) == (29, 1, 50)
+    assert p["xp_total"] == 18 + 5 + 1 + 5 + 3  # урок 10+80/10, сценарий, ответ в тесте (в уроке — 0), тренажёр, новая карточка
+    assert (p["xp_today"], p["level"], p["next_level_at"]) == (32, 1, 50)
     assert p["lessons"]["l1"]["status"] == "completed" and p["lessons"]["l1"]["score_pct"] == 80
     assert p["scenarios"] == {"s1": {"completed": True, "views": 1}}
     assert p["trainers"] == {"ipv4_network": {"attempts": 6, "correct": 5, "avg_ms": 10000, "best_sprint": 5}}

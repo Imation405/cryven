@@ -10,7 +10,7 @@ from . import security
 from .db import get_session
 from .errors import ApiError
 from .models import (
-    AuthIdentity, AuthSession, LearningEvent, LessonProgress, QuizAnswer, ScenarioView, StreakFreeze, TrainerSession, UserAccount,
+    AuthIdentity, AuthSession, CardProgress, CardReview, LearningEvent, LessonProgress, QuizAnswer, ScenarioView, StreakFreeze, TrainerSession, UserAccount,
     UserGoals, UserStreak, XpEvent,
 )
 from .progress import replay
@@ -104,7 +104,7 @@ def revoke_by_refresh(db: Session, refresh_token: str) -> None:
 
 # Всё, что принадлежит пользователю, кроме самой строки users. Новая таблица с user_id — добавить сюда.
 USER_DATA = (AuthIdentity, AuthSession, UserGoals, LearningEvent, LessonProgress, ScenarioView, QuizAnswer, TrainerSession, XpEvent,
-             UserStreak, StreakFreeze)
+             UserStreak, StreakFreeze, CardProgress, CardReview)
 
 
 def absorb_guest(db: Session, guest: UserAccount, target: UserAccount) -> None:

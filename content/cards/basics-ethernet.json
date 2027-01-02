@@ -1,0 +1,43 @@
+{
+  "id": "basics-ethernet",
+  "title_key": "cards.basics-ethernet.title",
+  "track": "basics",
+  "cards": [
+    {
+      "id": "eth-mac-structure",
+      "front_key": "cards.eth-mac-structure.front",
+      "back_key": "cards.eth-mac-structure.back",
+      "lesson": "ethernet-frame"
+    },
+    {
+      "id": "eth-frame-fields",
+      "front_key": "cards.eth-frame-fields.front",
+      "back_key": "cards.eth-frame-fields.back",
+      "lesson": "ethernet-frame"
+    },
+    {
+      "id": "eth-ethertype-values",
+      "front_key": "cards.eth-ethertype-values.front",
+      "back_key": "cards.eth-ethertype-values.back",
+      "lesson": "ethernet-frame"
+    },
+    {
+      "id": "sw-learn-by-source",
+      "front_key": "cards.sw-learn-by-source.front",
+      "back_key": "cards.sw-learn-by-source.back",
+      "lesson": "switch-learning"
+    },
+    {
+      "id": "sw-flooding",
+      "front_key": "cards.sw-flooding.front",
+      "back_key": "cards.sw-flooding.back",
+      "lesson": "switch-learning"
+    },
+    {
+      "id": "sw-aging",
+      "front_key": "cards.sw-aging.front",
+      "back_key": "cards.sw-aging.back",
+      "lesson": "switch-learning"
+    }
+  ]
+}
