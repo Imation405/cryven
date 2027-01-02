@@ -1,5 +1,7 @@
 """Единый формат ошибок: {"error": {"code", "message", "details?"}} (docs/CONTRACTS.md, раздел 2)."""
 
+import math
+from datetime import timedelta
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -22,6 +24,17 @@ def body(code: str, message: str, details: dict[str, Any] | None = None) -> dict
     if details is not None:
         err["details"] = details
     return {"error": err}
+
+
+def seconds(d: timedelta) -> int:
+    """Секунды ожидания для Retry-After: вверх до целого, не меньше 0."""
+    return max(0, math.ceil(d.total_seconds()))
+
+
+def too_many(code: str, message: str, wait: timedelta, status: int = 429) -> ApiError:
+    """Ошибка лимита: сколько ждать — в details.retry_after_s и в заголовке Retry-After."""
+    s = seconds(wait)
+    return ApiError(status, code, message, details={"retry_after_s": s}, headers={"Retry-After": str(s)})
 
 
 def not_implemented(task: str) -> ApiError:

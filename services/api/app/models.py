@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
-__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "PhoneOtp", "UserGoals",
+__all__ = ["Base", "ContentRelease", "ContentVersion", "ContentText", "UserAccount", "AuthIdentity", "AuthSession", "PhoneOtp", "RateLimit", "UserGoals",
            "LearningEvent", "LessonProgress", "ScenarioView", "QuizAnswer", "TrainerSession", "XpEvent", "UserStreak", "StreakFreeze",
            "CardProgress", "CardReview"]
 
@@ -115,6 +115,16 @@ class PhoneOtp(Base):
     sends: Mapped[int] = mapped_column(SmallInteger, comment="SMS в текущем окне лимита")
     window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True, comment="Последняя отправка")
+
+
+class RateLimit(Base):
+    """Счётчик лимита запросов (A1.14) — фиксированное окно. key — SHA-256 от правила и субъекта (IP, e-mail),
+    поэтому ни адресов, ни почты в таблице нет. Старые строки удаляются попутно (limits.py)."""
+
+    __tablename__ = "rate_limits"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    hits: Mapped[int] = mapped_column(Integer)
 
 
 class UserGoals(Base):
