@@ -12,3 +12,22 @@ it("локальный API сохраняет доступ к каталогу �
     expect(after.scenarios).toBeInstanceOf(Array);
   } finally { await session.logout(); }
 }, 35000);
+
+it("повторное открытие с сохранённым refresh восстанавливает того же гостя", async () => {
+  let saved: string | null = null;
+  const store = {
+    read: async () => saved,
+    write: async (value: string) => { saved = value; },
+    clear: async () => { saved = null; },
+  };
+  const device = { platform: "ios", app_version: "dev" } as const;
+  const first = await openGuest(device, fetch, store);
+  const before = await first.manifest();
+  const previous = await store.read();
+  const second = await openGuest(device, fetch, store);
+  try {
+    expect(Boolean(previous && previous !== await store.read())).toBe(true);
+    expect((await second.manifest()).content_version).toBe(before.content_version);
+  } finally { await second.logout(); }
+  expect(await store.read()).toBeNull();
+}, 45000);

@@ -1,6 +1,6 @@
 import { ApiError } from "../api/session";
 import { useState, useEffect } from "react";
-import { checkCatalog } from "./catalog";
+import { checkCatalog, savedCatalog } from "./catalog";
 import { Platform, Switch, Text, View } from "react-native";
 import { t } from "../i18n";
 import { useTheme } from "../theme";
@@ -24,11 +24,13 @@ function CatalogCheck() {
     }, 1000);
     return () => clearInterval(timer);
   }, [until]);
-  async function check() {
+  async function check(mode: "once" | "saved" | "logout") {
     setBusy(true);
     setMessage(t("home.apiPending"));
     try {
-      const result = await checkCatalog(Platform.OS === "android" ? "android" : "ios");
+      const platform = Platform.OS === "android" ? "android" : "ios";
+      const result = mode === "once" ? await checkCatalog(platform) : await savedCatalog(platform, mode === "logout");
+      if (!result) return setMessage(t("home.apiClosed"));
       setMessage(t("home.apiReady", result));
     } catch (error) {
       if (error instanceof ApiError && error.status === 429 && error.retryAfter) {
@@ -44,7 +46,9 @@ function CatalogCheck() {
     }
   }
   return <>
-    <Action link label={t("home.apiCheck")} press={check} disabled={busy || remaining > 0} />
+    <Action link label={t("home.apiCheck")} press={() => check("once")} disabled={busy || remaining > 0} />
+    <Action link label={t("home.apiSaved")} press={() => check("saved")} disabled={busy || remaining > 0} />
+    <Action link label={t("home.apiLogout")} press={() => check("logout")} disabled={busy || remaining > 0} />
     {remaining > 0 && <Copy>{t("home.apiWait", { seconds: remaining })}</Copy>}
     {!!message && <Copy>{message}</Copy>}
   </>;

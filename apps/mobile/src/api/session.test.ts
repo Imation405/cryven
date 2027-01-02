@@ -51,3 +51,29 @@ it.each([["15", 15], [null, 8], ["invalid", 8]] as const)("читает лими
   await expect(openGuest(device, request)).rejects.toMatchObject({ status: 429, retryAfter: expected });
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("восстанавливает гостя, заменяет refresh и очищает хранилище при выходе", async () => {
+  const store = { read: vi.fn().mockResolvedValue("refresh-1"), write: vi.fn(), clear: vi.fn() };
+  const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(pair(2)))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const session = await openGuest(device, request, store);
+  expect(request.mock.calls[0]?.[0]).toMatch(/auth\/refresh$/);
+  expect(store.write).toHaveBeenCalledWith("refresh-2");
+  await session.logout();
+  expect(store.clear).toHaveBeenCalledOnce();
+});
+
+it.each([401, 503])("не создаёт нового гостя при ошибке восстановления %i", async status => {
+  const store = { read: vi.fn().mockResolvedValue("saved"), write: vi.fn(), clear: vi.fn() };
+  const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ error: { code: "invalid_refresh" } }, { status }));
+  await expect(openGuest(device, request, store)).rejects.toMatchObject({ status });
+  expect(store.clear).toHaveBeenCalledTimes(status === 401 ? 1 : 0);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("при недоступности хранилища не запрашивает новую сессию", async () => {
+  const store = { read: vi.fn().mockRejectedValue(new Error("locked")), write: vi.fn(), clear: vi.fn() };
+  const request = vi.fn<typeof fetch>();
+  await expect(openGuest(device, request, store)).rejects.toThrow("locked");
+  expect(request).not.toHaveBeenCalled();
+});

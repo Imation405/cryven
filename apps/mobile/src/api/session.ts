@@ -23,10 +23,16 @@ function valid(pair: TokenPair) {
   return pair;
 }
 
-// Сессия живёт только в памяти. Запросы выполняются последовательно для одноразового refresh.
-export async function openGuest(device: DeviceInfo, request = fetch) {
+export interface RefreshStore {
+  read(): Promise<string | null>;
+  write(value: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
+// Без хранилища открываем одноразовую диагностическую сессию.
+function transport(device: DeviceInfo, request: typeof fetch) {
   const host = device.platform === "android" ? "10.0.2.2" : "127.0.0.1";
-  const api = client(async (path, method, status, body, access) => {
+  return client(async (path, method, status, body, access) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
@@ -40,9 +46,35 @@ export async function openGuest(device: DeviceInfo, request = fetch) {
       return status === 204 ? undefined : await response.json();
     } finally { clearTimeout(timer); }
   });
-  const guest = await api.guest({ device });
-  if (guest?.user?.is_guest !== true) throw new Error("Expected guest");
-  let tokens: TokenPair | undefined = valid(guest.tokens);
+}
+
+export async function closeStoredGuest(device: DeviceInfo, store: RefreshStore, request = fetch) {
+  const refresh_token = await store.read();
+  if (refresh_token === null) return;
+  await store.clear();
+  await transport(device, request).logout({ refresh_token });
+}
+
+export async function openGuest(device: DeviceInfo, request = fetch, store?: RefreshStore) {
+  const api = transport(device, request);
+  async function renew(refresh_token: string) {
+    try {
+      return valid(await api.refresh({ refresh_token }));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 &&
+          ["invalid_refresh", "refresh_reused"].includes(error.code)) await store?.clear();
+      throw error;
+    }
+  }
+  async function start() {
+    const saved = await store?.read();
+    if (saved != null) return renew(saved);
+    const guest = await api.guest({ device });
+    if (guest?.user?.is_guest !== true) throw new Error("Expected guest");
+    return valid(guest.tokens);
+  }
+  let tokens: TokenPair | undefined = await start();
+  await store?.write(tokens.refresh_token);
   let queue = Promise.resolve();
   function serial<T>(task: () => Promise<T>) {
     const result = queue.then(task);
@@ -52,7 +84,9 @@ export async function openGuest(device: DeviceInfo, request = fetch) {
   async function rotate() {
     if (!tokens) throw new Error("Session closed");
     try {
-      tokens = valid(await api.refresh({ refresh_token: tokens.refresh_token }));
+      const next = await renew(tokens.refresh_token);
+      await store?.write(next.refresh_token);
+      tokens = next;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) tokens = undefined;
       throw error;
@@ -73,6 +107,7 @@ export async function openGuest(device: DeviceInfo, request = fetch) {
       if (!tokens) return;
       const refresh_token = tokens.refresh_token;
       tokens = undefined;
+      await store?.clear();
       await api.logout({ refresh_token });
     }),
   };
