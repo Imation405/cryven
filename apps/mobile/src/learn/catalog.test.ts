@@ -3,7 +3,7 @@ import { checkCatalog } from "./catalog";
 
 function server(manifest: Response) {
   return vi.fn<typeof fetch>()
-    .mockResolvedValueOnce(Response.json({ user: { is_guest: true }, tokens: { access_token: "test-access", refresh_token: "test-refresh" } }))
+    .mockResolvedValueOnce(Response.json({ user: { is_guest: true }, tokens: { token_type: "Bearer", access_token: "test-access", refresh_token: "test-refresh" } }, { status: 201 }))
     .mockResolvedValueOnce(manifest)
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
 }
