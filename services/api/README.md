@@ -49,6 +49,7 @@ export CRYVEN_TEST_DATABASE_URL='postgresql+psycopg://USER@/cryven_test?host=/va
 
 Тест `test_openapi_json_is_up_to_date` падает, если модели изменились, а `openapi.json` нет.
 Изменение API = изменение `openapi.json` в том же PR + запись в журнале `docs/CONTRACTS.md`.
+Как пользоваться API (вход, контент, события, коды ошибок) — `docs/api/README.md`.
 
 ## Устройство
 
