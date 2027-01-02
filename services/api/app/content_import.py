@@ -8,7 +8,9 @@
   архивные треки не попадают никогда;
 - урок виден, только если он в видимом треке; из модулей трека убираются невидимые уроки, пустые модули — целиком;
 - вопрос и колода видны вместе со своим треком; глоссарий — всегда;
-- видимый урок не может ссылаться на невидимый сценарий, вопрос или карточку — тогда импорт отменяется целиком.
+- видимый урок не может ссылаться на невидимый сценарий, вопрос или карточку — тогда импорт отменяется целиком;
+- текст виден, если на него ссылается видимый материал (любое поле `*_key`) или не ссылается ни один материал
+  пакета (общие строки); строки только невидимых материалов — черновиков, скрытых треков — в API не попадают.
 
 Идемпотентно: единица контента получает новую версию, только если изменилось то, что отдаёт API.
 Если не изменилось ничего (включая тексты), релиз не создаётся и база не меняется.
@@ -107,6 +109,29 @@ def served_items(b: Bundle, drafts: bool) -> dict[Key, Json]:
     return items
 
 
+def text_refs(data: Any, out: set[str] | None = None) -> set[str]:
+    """Ключи текстов, на которые ссылается JSON контента: значения всех полей `*_key` (так устроен формат v1 —
+    checkContent проверяет каждое такое поле по текстам)."""
+    out = set() if out is None else out
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if k.endswith("_key") and isinstance(v, str):
+                out.add(v)
+            else:
+                text_refs(v, out)
+    elif isinstance(data, list):
+        for v in data:
+            text_refs(v, out)
+    return out
+
+
+def served_texts(b: Bundle, items: dict[Key, Json]) -> dict[str, dict[str, str]]:
+    """Тексты, которые отдаёт API: видимых материалов и общие (ни к одному материалу не привязанные)."""
+    visible = text_refs(list(items.values()))
+    anywhere = text_refs([b.tracks, b.lessons, b.questions, b.decks, b.scenarios, b.glossary])
+    return {loc: {k: v for k, v in strings.items() if k in visible or k not in anywhere} for loc, strings in b.texts.items()}
+
+
 def content_hash(data: Json) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
@@ -138,7 +163,7 @@ def import_bundle(session: Session, bundle: Bundle, drafts: bool = False) -> Imp
             stats.removed += 1
             rows.append({"kind": key[0], "slug": key[1], "version": version + 1, "hash": None, "data": None})
 
-    text_rows = _text_changes(session, bundle.texts, stats)
+    text_rows = _text_changes(session, served_texts(bundle, items), stats)
     if not rows and not text_rows:
         return stats
 

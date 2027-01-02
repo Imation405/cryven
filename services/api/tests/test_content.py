@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.content_import import Bundle, ImportRejected, ImportStats, import_bundle, main
+from app.content_import import Bundle, ImportRejected, ImportStats, import_bundle, main, text_refs
 from app.models import ContentRelease, ContentText, ContentVersion
 
 from .conftest import REPO, bearer, needs_db, new_guest
@@ -154,6 +154,64 @@ def test_content_needs_token(api: TestClient, url: str) -> None:
     assert (r.status_code, r.json()["error"]["code"], r.headers["www-authenticate"]) == (401, "unauthorized", "Bearer")
 
 
+def texted() -> dict[str, Any]:
+    """raw() с текстом для каждого ключа материалов, общей строкой и ключом, общим у черновика и видимого сценария."""
+    data = raw()
+    data["lessons"][1]["blocks"].append({"type": "text", "md_key": "shared.k"})
+    data["scenarios"][0]["meta"]["description_key"] = "shared.k"
+    keys = text_refs([data[k] for k in ("tracks", "lessons", "questions", "decks", "scenarios", "glossary")])
+    data["texts"] = {"ru": {k: k.upper() for k in sorted(keys)} | {"common.ok": "OK"}, "en": {"les.l2.title": "L2", "common.ok": "OK"}}
+    return data
+
+
+DRAFT_ONLY = {"les.l2.title", "les.l2.intro"}  # тексты урока-черновика l2; shared.k нужен и видимому сценарию
+
+
+def strings(client: TestClient, locale: str = "ru", since: int | None = None) -> dict[str, Any]:
+    return client.get(f"/v1/i18n/{locale}" + (f"?since={since}" if since is not None else "")).json()
+
+
+def test_texts_of_drafts_are_not_published(db: Session, client: TestClient) -> None:
+    data = texted()
+    apply(db, data)
+    assert set(strings(client)["strings"]) == set(data["texts"]["ru"]) - DRAFT_ONLY  # общие и shared.k на месте
+    assert set(strings(client, "en")["strings"]) == {"common.ok"}
+
+
+def test_texts_follow_drafts_switch(db: Session, client: TestClient) -> None:
+    data = texted()
+    apply(db, data, drafts=True)
+    first = strings(client)
+    assert DRAFT_ONLY <= set(first["strings"])
+    s = apply(db, data)  # черновики сняты: их строки удалены, остальные не тронуты
+    assert s.texts == {"ru": 2, "en": 1}
+    delta = strings(client, since=first["version"])
+    assert (delta["full"], delta["strings"], sorted(delta["removed"])) == (False, {}, sorted(DRAFT_ONLY))
+    assert not DRAFT_ONLY & set(strings(client)["strings"])
+    second = strings(client)["version"]
+    apply(db, data, drafts=True)  # и обратно: строки возвращаются новой версией
+    back = strings(client, since=second)
+    assert (set(back["strings"]), back["removed"]) == (DRAFT_ONLY, [])
+    assert apply(db, data, drafts=True).release is None  # повтор — без изменений
+
+
+def test_hidden_track_hides_its_texts(db: Session, client: TestClient) -> None:
+    data = texted()
+    data["tracks"][0]["status"] = "draft"
+    apply(db, data)
+    assert set(strings(client)["strings"]) == {"scn.s1.title", "shared.k", "common.ok"}  # сценарий виден, трек — нет
+
+
+def test_dropped_module_hides_its_title(db: Session, client: TestClient) -> None:
+    data = texted()
+    data["tracks"][0]["modules"] = [{"id": "m1", "title_key": "track.t1.mod.m1", "is_free": True, "lessons": ["l1"]},
+                                    {"id": "m2", "title_key": "track.t1.mod.m2", "is_free": False, "lessons": ["l2"]}]
+    data["texts"]["ru"]["track.t1.mod.m2"] = "M2"
+    apply(db, data)
+    got = set(strings(client)["strings"])
+    assert "track.t1.mod.m1" in got and "track.t1.mod.m2" not in got  # модуль без видимых уроков убран вместе с названием
+
+
 def test_api_without_content(client: TestClient) -> None:
     r = client.get("/v1/content/manifest")
     assert (r.status_code, r.json()["error"]["code"]) == (503, "content_unavailable")
@@ -184,12 +242,46 @@ def test_cli(db: Session, tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
 NODE = shutil.which("node")
 
 
-@pytest.mark.skipif(NODE is None, reason="нет node — сборку пакета из content/ проверить нельзя")
-def test_real_content_matches_examples(db: Session, client: TestClient, tmp_path: Path) -> None:
-    """content/ → npm run content:bundle → импорт → API отдаёт то же, что в docs/api/examples."""
+needs_node = pytest.mark.skipif(NODE is None, reason="нет node — сборку пакета из content/ проверить нельзя")
+
+
+def real_bundle(tmp_path: Path) -> dict[str, Any]:
     out = tmp_path / "bundle.json"
     subprocess.run(["npm", "run", "-s", "content:bundle", "--", str(out)], cwd=REPO, check=True, env=os.environ, capture_output=True)
-    apply(db, json.loads(out.read_bytes()), drafts=True)  # трек basics пока черновик
+    data: dict[str, Any] = json.loads(out.read_bytes())
+    return data
+
+
+@needs_node
+def test_real_content_clean_import_and_drafts_switch(db: Session, client: TestClient, tmp_path: Path) -> None:
+    """Проверка владельца на #3: чистый импорт без --drafts, затем --drafts и обратно (трек basics — черновик)."""
+    data = real_bundle(tmp_path)
+    apply(db, data)
+    m = client.get("/v1/content/manifest").json()
+    assert (m["tracks"], m["lessons"], m["questions"], m["decks"]) == ([], [], [], [])
+    assert len(m["scenarios"]) == len(data["scenarios"])
+    everything = text_refs([data[k] for k in ("tracks", "lessons", "questions", "decks", "scenarios", "glossary")])
+    public = text_refs([data["scenarios"], data["glossary"]])
+    expected = {k for k in data["texts"]["ru"] if k in public or k not in everything}
+    clean = strings(client)
+    assert set(clean["strings"]) == expected
+    assert "les.arp-basics.exam" not in clean["strings"] and "cards.arp-purpose.back" not in clean["strings"]
+
+    apply(db, data, drafts=True)
+    with_drafts = strings(client)
+    hidden = set(with_drafts["strings"]) - expected
+    assert {"les.arp-basics.exam", "cards.arp-purpose.back"} <= hidden
+    assert set(strings(client, since=clean["version"])["strings"]) == hidden
+
+    apply(db, data)
+    delta = strings(client, since=with_drafts["version"])
+    assert (delta["strings"], sorted(delta["removed"])) == ({}, sorted(hidden))
+
+
+@needs_node
+def test_real_content_matches_examples(db: Session, client: TestClient, tmp_path: Path) -> None:
+    """content/ → npm run content:bundle → импорт → API отдаёт то же, что в docs/api/examples."""
+    apply(db, real_bundle(tmp_path), drafts=True)  # трек basics пока черновик
     examples = REPO / "docs" / "api" / "examples"
     for url, name in [("/v1/lessons/arp-basics", "lesson"), ("/v1/tracks/basics", "track-detail"), ("/v1/scenarios/ping-via-router", "scenario")]:
         assert client.get(url).json() == json.loads((examples / f"{name}.json").read_text(encoding="utf-8")), name
